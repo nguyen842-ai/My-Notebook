@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Notebook">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#faf7ff" id="metaThemeColor">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="shortcut icon" type="image/png" href="icon-512.png">
@@ -60,24 +60,21 @@
   --mobile-nav-h: 48px;
 }
 
-/* Fix triệt để lỗi hở đáy & giật bar iOS PWA: dùng chiều cao màn hình vật lý cố định (--app-h / 100lvh) */
+/* Fix triệt để lỗi hở đáy & giật thanh điều hướng trên iOS PWA */
 html {
   width: 100%;
-  height: var(--app-h, 100lvh);
-  min-height: 100vh;
-  min-height: 100lvh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background-color: var(--color-warm-parchment);
+  height: 100%;
+  background-color: rgb(var(--box-rgb));
   overscroll-behavior: none;
 }
 body {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: var(--app-h, 100lvh);
-  min-height: 100vh;
-  min-height: 100lvh;
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -317,22 +314,20 @@ body.dark-mode .input {
 .auth-msg.error { color: #d94362; }
 .auth-msg.success { color: #228b57; }
 
-/* Main Layout - phủ chuẩn 100% chiều cao vật lý màn hình iPhone (--app-h) */
+/* Main Layout - dùng top/bottom:0 theo khung hiển thị thực tế, không ép 100vh gây lệch trên iOS */
 #main-app {
   display: none;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  width: 100%;
-  height: var(--app-h, 100lvh);
-  overflow: visible;
-}
-.main-content {
+  bottom: 0;
   width: 100%;
   height: 100%;
+}
+.main-content {
+  height: 100%;
   overflow-y: auto;
-  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   padding: 0 40px;
@@ -1212,7 +1207,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding:
       calc(max(var(--safe-top), 14px) + 10px)
       max(var(--safe-right), 14px)
-      calc(var(--mobile-nav-h) + var(--safe-bottom) + 34px)
+      calc(var(--mobile-nav-h) + var(--safe-bottom) + 28px)
       max(var(--safe-left), 14px);
   }
   .container {
@@ -1256,35 +1251,29 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 18px);
   }
 
-  /* Thanh công cụ dưới đáy neo cứng vào đáy màn hình vật lý (không bị cắt chân, không giật khi cuộn) */
+  /* Thanh công cụ dưới đáy phủ sát mép đáy vật lý iPhone (bỏ backdrop-filter để hết giật trên iOS) */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
+    left: 0; right: 0; bottom: 0;
     z-index: 1050;
     background-color: rgb(var(--box-rgb));
     border-top: 2.5px solid var(--card-border);
     box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
-    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 8px) max(var(--safe-right), 6px);
-    transform: translate3d(0, 0, 0);
-    -webkit-transform: translate3d(0, 0, 0);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
+    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 6px) max(var(--safe-right), 6px);
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
     touch-action: none;
   }
-  /* Chân bar kéo dài sâu xuống 140px dưới mép đáy (không bị overflow:hidden cắt mất nữa) */
+  /* Lớp đệm cùng màu kéo dài 120px xuống dưới đáy để che kín hoàn toàn mọi khoảng hở Home Indicator */
   .mobile-bottom-nav::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 0; right: 0;
     top: 99%;
-    height: 140px;
+    height: 120px;
     background-color: rgb(var(--box-rgb));
     pointer-events: none;
   }
@@ -1300,19 +1289,18 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding: 2px 0;
     cursor: pointer;
     border-radius: 14px;
-    opacity: 0.85;
+    opacity: 0.82;
     transition: transform .16s, opacity .16s, color .16s;
   }
   .mob-nav-item .nav-ico-wrap {
-    width: 54px;
-    height: 48px;
+    width: 52px;
+    height: 44px;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: background-color .16s, transform .16s;
   }
-  /* Giữ nguyên kích thước icon 50x50px to như bản index (6) */
   .mob-nav-item .kw-ico {
     width: 50px;
     height: 50px;
@@ -1326,7 +1314,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     transform: translateY(-2px);
   }
 
-  /* Nút Home ở giữa to 50x50px như bản index (6) */
+  /* Nút Home ở giữa to hơn, nổi 3D vượt lên trên thanh bar */
   .mob-nav-home {
     opacity: 1 !important;
     position: relative;
@@ -1370,15 +1358,12 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     border-top: 2.5px solid var(--card-border);
     border-radius: 24px 24px 0 0;
     box-shadow: 0 -10px 36px rgba(45, 30, 85, 0.22);
-    transform: translate3d(0, 105%, 0);
-    -webkit-transform: translate3d(0, 105%, 0);
-    will-change: transform;
-    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 10px);
+    transform: translateY(105%);
+    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom));
     z-index: 1020;
   }
   .sidebar.open {
-    transform: translate3d(0, 0, 0);
-    -webkit-transform: translate3d(0, 0, 0);
+    transform: translateY(0);
   }
   .sheet-grabber {
     display: block;
@@ -1423,30 +1408,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   }
 }
 </style>
-<script>
-try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}
-(function lockPhysicalViewport() {
-  function syncAppHeight() {
-    var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var h = window.innerHeight;
-    if (isStandalone && isIOS && window.screen && window.screen.height) {
-      var isLandscape = window.matchMedia('(orientation: landscape)').matches;
-      var screenH = isLandscape ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height);
-      if (screenH > h) h = screenH;
-    }
-    document.documentElement.style.setProperty('--app-h', h + 'px');
-  }
-  syncAppHeight();
-  window.addEventListener('resize', syncAppHeight);
-  window.addEventListener('orientationchange', function() { setTimeout(syncAppHeight, 120); });
-  document.addEventListener('touchmove', function(e) {
-    if (e.target.closest && e.target.closest('#mobileBottomNav')) {
-      e.preventDefault();
-    }
-  }, { passive: false });
-})();
-</script>
+<script>try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}</script>
 <script src="https://unpkg.com/drag-drop-touch@1.0.2/DragDropTouch.js" defer></script>
 </head>
 <body>
@@ -2219,23 +2181,21 @@ window.addEventListener("error", function(e) {
   if (loader) loader.style.display = 'none';
   console.error("Lỗi JS: ", e.message);
 });
-let authResolvedOnce = false;
 function hideStartupLoader() {
   const loader = document.getElementById('startup-loader');
-  if (loader && loader.dataset.hidden !== '1') {
-    loader.dataset.hidden = '1';
+  if (loader && loader.style.opacity !== '0') {
     loader.style.opacity = '0';
     setTimeout(() => loader.remove(), 350);
   }
 }
 setTimeout(() => {
-  if (!authResolvedOnce) {
-    hideStartupLoader();
-    if (document.getElementById('main-app').style.display !== 'block') {
-      document.getElementById('auth-screen').style.display = 'flex';
-    }
+  hideStartupLoader();
+  const mainApp = document.getElementById('main-app');
+  const authScr = document.getElementById('auth-screen');
+  if (mainApp && mainApp.style.display !== 'block' && authScr) {
+    authScr.style.display = 'flex';
   }
-}, 8000);
+}, 4500);
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
@@ -2243,7 +2203,7 @@ import {
   onAuthStateChanged, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import {
-  getFirestore, initializeFirestore, persistentLocalCache, persistentSingleTabManager,
+  getFirestore, initializeFirestore,
   collection, addDoc, getDocs, deleteDoc, doc, updateDoc, getDoc, setDoc, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
@@ -2256,13 +2216,13 @@ const app = initializeApp({
   appId: "1:539808857702:web:bf074ecdde987bfcdc37a7"
 });
 const auth = getAuth(app);
-const isFile = location.protocol === 'file:';
-const dbOpts = { experimentalAutoDetectLongPolling: true };
-if (!isFile) dbOpts.localCache = persistentLocalCache({ tabManager: persistentSingleTabManager({ forceOwnership: true }) });
 
+/* Không dùng IndexedDB persistentLocalCache của Firestore trên iOS PWA vì WebKit hay khóa cứng IndexedDB gây trắng trang */
 let db;
-try { db = initializeFirestore(app, dbOpts); } catch (e) {
-  try { db = getFirestore(app); } catch (err) { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
+try {
+  db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+} catch (e) {
+  db = getFirestore(app);
 }
 
 const diaryCol = collection(db, "diaries");
@@ -2706,96 +2666,7 @@ const sendResetMailFromProfile = guard(async () => {
   showToast(`Đã gửi link đặt lại mật khẩu tới ${currentUser.email}!`);
 });
 
-/* --- SNAPSHOT CACHE CỤC BỘ GIÚP MỞ APP HIỂN THỊ TỨC THÌ (KHÔNG BAO GIỜ TRỐNG TRƠN) --- */
-const coreCacheKey = (uid, kind) => `nb_cache_${kind}_${uid}`;
-function readCoreCache(uid, kind) {
-  try { const raw = localStorage.getItem(coreCacheKey(uid, kind)); return raw ? JSON.parse(raw) : null; } catch { return null; }
-}
-function writeCoreCache(uid, kind, data) {
-  if (!uid) return;
-  try { localStorage.setItem(coreCacheKey(uid, kind), JSON.stringify(data)); } catch {}
-}
-function persistAllCoreCache() {
-  if (!currentUser) return;
-  writeCoreCache(currentUser.uid, 'settings', settings);
-  writeCoreCache(currentUser.uid, 'tabs', allTabs);
-  writeCoreCache(currentUser.uid, 'folders', allFolders);
-  writeCoreCache(currentUser.uid, 'entries', entriesCache);
-}
-function withTimeout(promise, ms = 8000) {
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
-  ]);
-}
-
-function hydrateFromLocalCache(uid) {
-  const cSettings = readCoreCache(uid, 'settings');
-  const cTabs = readCoreCache(uid, 'tabs');
-  const cFolders = readCoreCache(uid, 'folders');
-  const cEntries = readCoreCache(uid, 'entries');
-  if (cSettings) {
-    settings = { ...settings, ...cSettings };
-    applySettingsToUI();
-  }
-  const cSavings = readLocalFinance('savings');
-  const cExpenses = readLocalFinance('expenses');
-  const cExpCats = readLocalFinance('expense_cats');
-  if (Array.isArray(cSavings)) savingsList = cSavings;
-  if (Array.isArray(cExpenses)) expenseRows = cExpenses;
-  if (Array.isArray(cExpCats)) customExpenseCategories = cExpCats;
-
-  if (Array.isArray(cTabs) && cTabs.length > 0) {
-    allTabs = cTabs.sort(byOrder);
-    allFolders = Array.isArray(cFolders) ? cFolders.sort(byOrder) : [];
-    entriesCache = Array.isArray(cEntries) ? cEntries : [];
-    if (!currentTabId || !allTabs.some(t => t.id === currentTabId)) {
-      currentTabId = allTabs[0].id;
-    }
-    renderAll();
-    renderFinance();
-    renderExpensesTab();
-    updateMobileNavHighlight();
-    return true;
-  }
-  return false;
-}
-
-let lastHiddenAt = 0;
-let isSyncingCore = false;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    lastHiddenAt = Date.now();
-  } else if (currentUser && lastHiddenAt && (Date.now() - lastHiddenAt > 15000)) {
-    // Khi mở lại PWA từ đa nhiệm trên iOS, tự đồng bộ lại ngầm
-    guard(loadCoreData)(true);
-  }
-});
-
-onAuthStateChanged(auth, async user => {
-  authResolvedOnce = true;
-  currentUser = user;
-  if (user) {
-    $('profileUserEmail').textContent = user.email || 'Tài khoản sổ tay';
-    $('auth-screen').style.display = 'none';
-    $('main-app').style.display = 'block';
-    const hasInstantCache = hydrateFromLocalCache(user.uid);
-    if (hasInstantCache) {
-      hideStartupLoader();
-      // Đồng bộ mới nhất từ Firebase ở chế độ nền
-      guard(loadCoreData)(true);
-    } else {
-      await guard(loadCoreData)(false);
-      hideStartupLoader();
-    }
-  } else {
-    closeDrawer();
-    resetLoginBtn();
-    $('auth-screen').style.display = 'flex';
-    $('main-app').style.display = 'none';
-    setTimeout(hideStartupLoader, Math.max(0, 300 - (Date.now() - loaderStart)));
-  }
-});
+/* onAuthStateChanged được khởi chạy ở cuối file sau khi mọi hàm đã sẵn sàng */
 
 function setDark(on) {
   document.body.classList.toggle('dark-mode', on);
@@ -2912,7 +2783,6 @@ const saveVisualSettings = guard(async () => {
     btnColor: $('settingBtnColor').value
   };
   applySettingsToUI();
-  writeCoreCache(currentUser.uid, "settings", settings);
   await setDoc(doc(db, "user_settings", currentUser.uid), settings, { merge: true });
   showToast("Đã lưu cài đặt giao diện!");
 });
@@ -3635,59 +3505,97 @@ function closeSpecialTab() {
   goHomeMain();
 }
 
-/* --- NHẬT KÝ, TABS & THƯ MỤC --- */
-async function loadCoreData(isBackground = false) {
-  if (!currentUser || isSyncingCore) return;
-  isSyncingCore = true;
+/* --- BỘ NHỚ ĐỆM HIỂN THỊ TỨC THÌ & ĐỒNG BỘ FIREBASE KHÔNG CHẶN GIAO DIỆN --- */
+const snapKey = (uid, k) => `nb_snap_${k}_${uid}`;
+function saveLocalSnapshot() {
+  if (!currentUser) return;
+  const uid = currentUser.uid;
   try {
-    const [settingsRes, tabRes, folderRes, entryRes] = await Promise.allSettled([
-      withTimeout(loadUserSettings(), 8000),
-      withTimeout(userQ(tabsCol), 9000),
-      withTimeout(userQ(foldersCol), 9000),
-      withTimeout(userQ(diaryCol), 9000),
-      withTimeout(loadFinanceData(), 9000)
+    localStorage.setItem(snapKey(uid, 'settings'), JSON.stringify(settings));
+    localStorage.setItem(snapKey(uid, 'tabs'), JSON.stringify(allTabs));
+    localStorage.setItem(snapKey(uid, 'folders'), JSON.stringify(allFolders));
+    localStorage.setItem(snapKey(uid, 'entries'), JSON.stringify(entriesCache));
+  } catch (e) {}
+}
+
+function restoreLocalSnapshot(uid) {
+  try {
+    const s = JSON.parse(localStorage.getItem(snapKey(uid, 'settings')) || 'null');
+    if (s) { settings = { ...settings, ...s }; applySettingsToUI(); }
+    const sav = readLocalFinance('savings');
+    const exp = readLocalFinance('expenses');
+    const cats = readLocalFinance('expense_cats');
+    if (Array.isArray(sav)) savingsList = sav;
+    if (Array.isArray(exp)) expenseRows = exp;
+    if (Array.isArray(cats)) customExpenseCategories = cats;
+
+    const t = JSON.parse(localStorage.getItem(snapKey(uid, 'tabs')) || 'null');
+    const f = JSON.parse(localStorage.getItem(snapKey(uid, 'folders')) || 'null');
+    const e = JSON.parse(localStorage.getItem(snapKey(uid, 'entries')) || 'null');
+    if (Array.isArray(t) && t.length > 0) {
+      allTabs = t.sort(byOrder);
+      allFolders = Array.isArray(f) ? f.sort(byOrder) : [];
+      entriesCache = Array.isArray(e) ? e : [];
+      if (!currentTabId || !allTabs.some(x => x.id === currentTabId)) currentTabId = allTabs[0].id;
+      renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries();
+      renderFinance(); renderExpensesTab(); updateMobileNavHighlight();
+      return true;
+    }
+  } catch (err) {}
+  return false;
+}
+
+const raceTimeout = (p, ms = 8000) => Promise.race([
+  p,
+  new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+]);
+
+let isSyncingData = false;
+async function loadCoreData() {
+  if (!currentUser || isSyncingData) return;
+  isSyncingData = true;
+  try {
+    const [setRes, tabRes, folRes, entRes] = await Promise.allSettled([
+      raceTimeout(loadUserSettings(), 7000),
+      raceTimeout(userQ(tabsCol), 8000),
+      raceTimeout(userQ(foldersCol), 8000),
+      raceTimeout(userQ(diaryCol), 8000),
+      raceTimeout(loadFinanceData(), 8000)
     ]);
 
-    let updated = false;
     if (tabRes.status === 'fulfilled') {
       allTabs = tabRes.value.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
-      updated = true;
     }
-    if (folderRes.status === 'fulfilled') {
-      allFolders = folderRes.value.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
-      updated = true;
+    if (folRes.status === 'fulfilled') {
+      allFolders = folRes.value.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
     }
-    if (entryRes.status === 'fulfilled') {
-      entriesCache = entryRes.value.docs.map(d => ({ ...d.data(), id: d.id }));
-      updated = true;
+    if (entRes.status === 'fulfilled') {
+      entriesCache = entRes.value.docs.map(d => ({ ...d.data(), id: d.id }));
     }
 
-    if (!allTabs.length && tabRes.status === 'fulfilled') {
-      try {
-        const r = await withTimeout(addDoc(tabsCol, { userId: currentUser.uid, name: "Chung", createdAt: new Date().toISOString(), order: 0 }), 6000);
-        allTabs.push({ id: r.id, name: "Chung", createdAt: new Date().toISOString(), order: 0 });
-      } catch (e) {
-        allTabs.push({ id: 'local_tab_default', name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+    if (!allTabs.length) {
+      if (tabRes.status === 'fulfilled') {
+        try {
+          const r = await raceTimeout(addDoc(tabsCol, { userId: currentUser.uid, name: "Chung", createdAt: new Date().toISOString(), order: 0 }), 5000);
+          allTabs.push({ id: r.id, name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+        } catch {
+          allTabs.push({ id: 'local_default_tab', name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+        }
+      } else {
+        allTabs.push({ id: 'local_default_tab', name: "Chung", createdAt: new Date().toISOString(), order: 0 });
       }
-      updated = true;
     }
 
     if (!currentTabId || !allTabs.some(t => t.id === currentTabId)) {
-      currentTabId = allTabs[0]?.id || null;
+      currentTabId = allTabs[0].id;
     }
-
-    if (updated || !isBackground) {
-      persistAllCoreCache();
-      renderAll();
-      updateMobileNavHighlight();
-    } else if (settingsRes.status === 'fulfilled') {
-      writeCoreCache(currentUser.uid, 'settings', settings);
-    }
+    renderAll();
+    updateMobileNavHighlight();
   } finally {
-    isSyncingCore = false;
+    isSyncingData = false;
   }
 }
-function renderAll() { renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries(); persistAllCoreCache(); }
+function renderAll() { renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries(); saveLocalSnapshot(); }
 
 function renderTabs() {
   const tabBtns = allTabs.map(t => `<button class="btn ${(!activeSpecialTab && t.id === currentTabId) ? 'active-tab' : ''}" draggable="true" data-type="tab" data-id="${esc(t.id)}" data-act="switch-tab">${esc(t.name)}</button>`).join('');
@@ -4329,6 +4237,45 @@ $('settingBgUrl').addEventListener('change', async e => {
 
 applyDynamicColors(settings);
 renderSuggestedBackgrounds();
+
+/* Chặn kéo nhún (rubber-band) riêng trên thanh điều hướng đáy để bar đứng yên tuyệt đối */
+document.getElementById('mobileBottomNav')?.addEventListener('touchmove', e => {
+  e.preventDefault();
+}, { passive: false });
+
+/* Tự động đồng bộ lại nhẹ nhàng khi mở lại app từ nền trên iOS */
+let hiddenTimestamp = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenTimestamp = Date.now();
+  else if (currentUser && hiddenTimestamp && Date.now() - hiddenTimestamp > 15000) {
+    guard(loadCoreData)();
+  }
+});
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  if (user) {
+    $('profileUserEmail').textContent = user.email || 'Tài khoản sổ tay';
+    $('auth-screen').style.display = 'none';
+    $('main-app').style.display = 'block';
+
+    // Hiển thị tức thì từ bản lưu cục bộ (không chờ mạng)
+    const restored = restoreLocalSnapshot(user.uid);
+    if (restored) {
+      hideStartupLoader();
+      guard(loadCoreData)();
+    } else {
+      await guard(loadCoreData)();
+      hideStartupLoader();
+    }
+  } else {
+    closeDrawer();
+    resetLoginBtn();
+    $('auth-screen').style.display = 'flex';
+    $('main-app').style.display = 'none';
+    hideStartupLoader();
+  }
+});
 </script>
 </body>
 </html>
