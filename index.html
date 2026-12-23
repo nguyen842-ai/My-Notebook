@@ -9,6 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="My Notebook">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#faf7ff" id="metaThemeColor">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="shortcut icon" type="image/png" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,17 +63,17 @@
 /* Fix triệt để lỗi hở đáy iOS PWA (black-translucent + Home Indicator) */
 html {
   height: 100%;
-  height: -webkit-fill-available;
+  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--color-warm-parchment);
   overscroll-behavior: none;
 }
 body {
-  position: fixed;
-  inset: 0;
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 100vh;
-  min-height: -webkit-fill-available;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -309,13 +313,22 @@ body.dark-mode .input {
 .auth-msg.error { color: #d94362; }
 .auth-msg.success { color: #228b57; }
 
-/* Main Layout - position:fixed inset:0 giúp phủ 100% vật lý iOS */
+/* Main Layout - phủ 100% màn hình vật lý iOS PWA */
 #main-app {
   display: none;
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+}
+@media all and (display-mode: standalone) {
+  html, body, #main-app {
+    height: 100vh !important;
+    min-height: 100vh !important;
+  }
 }
 .main-content {
   height: 100%;
@@ -1247,7 +1260,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    align-items: end;
+    align-items: center;
     position: fixed;
     left: 0; right: 0; bottom: 0;
     z-index: 1050;
@@ -1256,7 +1269,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     backdrop-filter: blur(14px);
     border-top: 2.5px solid var(--card-border);
     box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
-    padding: 6px max(var(--safe-left), 6px) calc(var(--safe-bottom) + 6px) max(var(--safe-right), 6px);
+    padding: 8px max(var(--safe-left), 8px) calc(var(--safe-bottom) + 8px) max(var(--safe-right), 8px);
   }
   /* Lớp đệm kéo dài xuống dưới đề phòng iOS bounce lộ nền */
   .mobile-bottom-nav::after {
@@ -1264,7 +1277,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     position: absolute;
     left: 0; right: 0;
     top: 100%;
-    height: 60px;
+    height: 80px;
     background-color: rgba(var(--box-rgb), 0.98);
     pointer-events: none;
   }
@@ -1274,36 +1287,27 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     background: transparent;
     border: none;
     color: var(--user-text-color);
-    font-family: var(--font-super);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 4px 2px;
+    padding: 4px;
     cursor: pointer;
-    border-radius: 12px;
-    opacity: 0.78;
+    border-radius: 14px;
+    opacity: 0.82;
     transition: transform .16s, opacity .16s, color .16s;
   }
   .mob-nav-item .nav-ico-wrap {
-    width: 34px;
-    height: 30px;
-    border-radius: 10px;
+    width: 48px;
+    height: 44px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: background-color .16s, transform .16s;
   }
   .mob-nav-item .kw-ico {
-    width: 22px;
-    height: 22px;
-  }
-  .mob-nav-label {
-    font-size: 10.5px;
-    font-weight: 800;
-    line-height: 1.1;
-    white-space: nowrap;
+    width: 30px;
+    height: 30px;
   }
   .mob-nav-item.active {
     opacity: 1;
@@ -1320,10 +1324,10 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     position: relative;
   }
   .mob-home-circle {
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
     margin-top: -24px;
-    border-radius: 20px;
+    border-radius: 22px;
     background-color: var(--user-btn-color);
     border: 2.5px solid var(--btn-border);
     box-shadow: 0 4px 0 var(--btn-border), 0 8px 18px rgba(85, 60, 145, 0.28);
@@ -1340,8 +1344,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     box-shadow: 0 1px 0 var(--btn-border);
   }
   .mob-home-circle .kw-ico {
-    width: 30px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
   }
 
   /* Biến Sidebar thành Bottom Sheet trượt từ dưới lên trên Mobile */
@@ -1751,11 +1755,11 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
           </summary>
           <div class="accordion-content">
             <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:4px">
-              <label for="settingAppTitle">Tiêu đề Ứng dụng:</label>
+              <label for="settingAppTitle">Đặt tên quyển sổ của bạn ở đây nha!</label>
               <input type="text" id="settingAppTitle" class="setting-input" placeholder="Ví dụ: Nhật ký của tôi" style="margin:0">
             </div>
 
-            <label class="field-label" style="margin-top:12px">Bảng màu gợi ý (1 chạm):</label>
+            <label class="field-label" style="margin-top:12px">Giao diện:</label>
             <div class="preset-theme-row" id="themePresetRow">
               <button type="button" class="theme-pill" data-preset="bunny" style="background:#e3d7ff;color:#4a3a6b;border-color:#8670c7"><svg class="kw-ico-sm"><use href="#kw-bunny"/></svg> Thỏ Tím</button>
               <button type="button" class="theme-pill" data-preset="sakura" style="background:#ffdbe8;color:#5c3346;border-color:#cc7093"><svg class="kw-ico-sm"><use href="#kw-flower"/></svg> Đào Sakura</button>
@@ -1764,7 +1768,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
               <button type="button" class="theme-pill" data-preset="night" style="background:#352c52;color:#f2ecff;border-color:#7d68ba"><svg class="kw-ico-sm"><use href="#kw-moon"/></svg> Đêm Tím</button>
             </div>
 
-            <label class="field-label">Tùy chỉnh màu từng phần tử:</label>
+            <label class="field-label">Tùy chỉnh:</label>
             <div class="color-picker-grid">
               <label class="color-chip-box">
                 <span>Cards</span>
@@ -1785,11 +1789,11 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
             </div>
 
             <div class="setting-item">
-              <label for="snowToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-snow"/></svg> Hiệu ứng dot tuyết rơi</label>
+              <label for="snowToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-snow"/></svg> Hiệu ứng tuyết</label>
               <input type="checkbox" id="snowToggle" checked>
             </div>
             <div class="setting-item">
-              <label for="darkModeToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-moon"/></svg> Chế độ Tối (Dark Mode)</label>
+              <label for="darkModeToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-moon"/></svg> Chế độ Tối</label>
               <input type="checkbox" id="darkModeToggle">
             </div>
             <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:6px">
@@ -1801,7 +1805,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
               <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px"><svg class="kw-ico"><use href="#kw-sparkle"/></svg> Nền gợi ý:</label>
               <div class="suggested-bg-grid" id="suggestedBgGrid"></div>
 
-              <label style="font-size:13px;font-weight:700;display:block;margin-top:12px">Link ảnh nền (URL):</label>
+              <label style="font-size:13px;font-weight:700;display:block;margin-top:12px">Hoặc tải link ảnh đặt làm nền:</label>
               <div style="display:flex;gap:6px;margin-top:4px">
                 <input type="text" id="settingBgUrl" class="setting-input" placeholder="Dán link ảnh https://..." style="margin:0">
                 <button class="btn btn-soft" type="button" data-act="clear-bg" title="Về nền kẻ ô mặc định" style="padding:0 11px;flex-shrink:0">✕</button>
@@ -2067,33 +2071,28 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     </div>
   </div>
 
-  <!-- THANH CÔNG CỤ DƯỚI ĐÁY CHO ĐIỆN THOẠI (5 NÚT, NÚT HOME Ở GIỮA TO HƠN) -->
+  <!-- THANH CÔNG CỤ DƯỚI ĐÁY CHO ĐIỆN THOẠI (CHỈ HIỂN THỊ ICON LỚN) -->
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Điều hướng chính">
-    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="tools">
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="tools" aria-label="Tiện ích" title="Tiện ích">
       <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-apps"/></svg></div>
-      <span class="mob-nav-label">Tiện ích</span>
     </button>
 
-    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="appearance">
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="appearance" aria-label="Giao diện" title="Giao diện">
       <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-palette"/></svg></div>
-      <span class="mob-nav-label">Giao diện</span>
     </button>
 
-    <button type="button" class="mob-nav-item mob-nav-home active" data-act="go-home" id="mobHomeBtn" aria-label="Về trang chính">
+    <button type="button" class="mob-nav-item mob-nav-home active" data-act="go-home" id="mobHomeBtn" aria-label="Trang chính" title="Trang chính">
       <div class="mob-home-circle">
         <svg class="kw-ico"><use href="#kw-home"/></svg>
       </div>
-      <span class="mob-nav-label">Trang chính</span>
     </button>
 
-    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="organize">
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="organize" aria-label="Quản lý" title="Quản lý">
       <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-folder"/></svg></div>
-      <span class="mob-nav-label">Quản lý</span>
     </button>
 
-    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="profile">
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="profile" aria-label="Profile" title="Profile">
       <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-user"/></svg></div>
-      <span class="mob-nav-label">Profile</span>
     </button>
   </nav>
 </div>
