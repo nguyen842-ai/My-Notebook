@@ -57,7 +57,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --mobile-nav-h: 66px;
+  --mobile-nav-h: 48px;
 }
 
 /* Fix triệt để lỗi hở đáy iOS PWA (black-translucent + Home Indicator) */
@@ -1269,7 +1269,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     backdrop-filter: blur(14px);
     border-top: 2.5px solid var(--card-border);
     box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
-    padding: 8px max(var(--safe-left), 8px) calc(var(--safe-bottom) + 8px) max(var(--safe-right), 8px);
+    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 4px) max(var(--safe-right), 6px);
   }
   /* Lớp đệm kéo dài xuống dưới đề phòng iOS bounce lộ nền */
   .mobile-bottom-nav::after {
@@ -1290,14 +1290,14 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    padding: 2px 0;
     cursor: pointer;
     border-radius: 14px;
     opacity: 0.82;
     transition: transform .16s, opacity .16s, color .16s;
   }
   .mob-nav-item .nav-ico-wrap {
-    width: 48px;
+    width: 52px;
     height: 44px;
     border-radius: 14px;
     display: flex;
@@ -1306,8 +1306,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     transition: background-color .16s, transform .16s;
   }
   .mob-nav-item .kw-ico {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
   .mob-nav-item.active {
     opacity: 1;
@@ -1324,10 +1324,10 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     position: relative;
   }
   .mob-home-circle {
-    width: 64px;
-    height: 64px;
-    margin-top: -24px;
-    border-radius: 22px;
+    width: 62px;
+    height: 62px;
+    margin-top: -22px;
+    border-radius: 20px;
     background-color: var(--user-btn-color);
     border: 2.5px solid var(--btn-border);
     box-shadow: 0 4px 0 var(--btn-border), 0 8px 18px rgba(85, 60, 145, 0.28);
@@ -1344,8 +1344,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     box-shadow: 0 1px 0 var(--btn-border);
   }
   .mob-home-circle .kw-ico {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 
   /* Biến Sidebar thành Bottom Sheet trượt từ dưới lên trên Mobile */
