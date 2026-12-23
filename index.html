@@ -102,29 +102,26 @@ html.dark-mode, body.dark-mode {
 
 body[data-has-bg="true"] {
   background-size: cover;
+  background-position: center;
   background-repeat: no-repeat;
 }
 
+/* Lớp phủ nền: hoàn toàn trong suốt ở chế độ sáng (không vẽ đè lưới caro tím lên hình nền), chỉ làm dịu nhẹ ở Dark Mode */
 .bg-overlay {
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: -60px; /* Phủ lố qua vùng safe-area đáy iOS */
-  background:
-    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px),
-    rgba(250, 247, 255, 0.22);
-  background-size: 24px 24px, 24px 24px, 100% 100%;
+  top: 0; left: 0; right: 0; bottom: -60px;
+  background: transparent;
   z-index: -1;
   pointer-events: none;
-  transition: opacity .3s;
+  transition: opacity .3s, background-color .3s;
   opacity: 0;
 }
-body[data-has-bg="true"] .bg-overlay { opacity: 1; }
+body[data-has-bg="true"] .bg-overlay {
+  opacity: 0;
+}
 body.dark-mode[data-has-bg="true"] .bg-overlay {
-  background:
-    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px),
-    rgba(18, 14, 30, 0.48);
-  background-size: 24px 24px, 24px 24px, 100% 100%;
+  opacity: 1;
+  background: rgba(14, 11, 24, 0.42);
 }
 
 /* Canvas dot tuyết rơi */
@@ -2407,11 +2404,13 @@ const SUGGESTED_BACKGROUNDS = [
   },
   {
     name: 'Thỏ & Tulip',
-    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f5eeff"/><stop offset="100%" stop-color="#fcebfa"/></linearGradient><pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#cbb8ff" stroke-width="1" opacity="0.38"/></pattern></defs><rect width="1440" height="900" fill="url(#g)"/><rect width="1440" height="900" fill="url(#grid)"/><ellipse cx="240" cy="180" rx="130" ry="48" fill="#fff" opacity="0.85"/><ellipse cx="190" cy="175" rx="70" ry="46" fill="#fff" opacity="0.9"/><ellipse cx="290" cy="178" rx="68" ry="40" fill="#fff" opacity="0.9"/><ellipse cx="1180" cy="210" rx="145" ry="52" fill="#fff" opacity="0.85"/><ellipse cx="1125" cy="202" rx="78" ry="50" fill="#fff" opacity="0.9"/><rect y="835" width="1440" height="65" fill="#d3c2ff" opacity="0.65"/><g fill="#b79cf7" opacity="0.7"><text x="120" y="110" font-size="22">✦</text><text x="980" y="130" font-size="26">✦</text><text x="420" y="290" font-size="18">+</text><text x="1290" y="340" font-size="22">+</text></g></svg>`)
+    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4edff"/><stop offset="55%" stop-color="#fff4f9"/><stop offset="100%" stop-color="#fffdf4"/></linearGradient><linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dff5ea"/><stop offset="100%" stop-color="#c6ead8"/></linearGradient><linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d0efe0"/><stop offset="100%" stop-color="#b6e2cd"/></linearGradient><g id="tpPink"><path d="M0 0V46" stroke="#63b397" stroke-width="4" stroke-linecap="round"/><path d="M0 34C-13 34 -19 24 -19 17C-10 17 -2 24 0 34Z" fill="#a5e6cc" stroke="#63b397" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 37C13 37 19 27 19 20C10 20 2 27 0 37Z" fill="#a5e6cc" stroke="#63b397" stroke-width="2.4" stroke-linejoin="round"/><path d="M-18 -14C-18 3 -9 11 0 11C9 11 18 3 18 -14V-29L8 -19L0 -31L-8 -19L-18 -29V-14Z" fill="#ff9ebb" stroke="#7a63b8" stroke-width="3" stroke-linejoin="round"/></g><g id="tpLav"><path d="M0 0V42" stroke="#63b397" stroke-width="3.8" stroke-linecap="round"/><path d="M0 31C-11 31 -17 22 -17 15C-8 15 -2 22 0 31Z" fill="#a5e6cc" stroke="#63b397" stroke-width="2.3" stroke-linejoin="round"/><path d="M-16 -12C-16 2 -8 9 0 9C8 9 16 2 16 -12V-26L7 -17L0 -28L-7 -17L-16 -26V-12Z" fill="#cdbaff" stroke="#7a63b8" stroke-width="2.8" stroke-linejoin="round"/></g><g id="tpButter"><path d="M0 0V38" stroke="#63b397" stroke-width="3.6" stroke-linecap="round"/><path d="M0 28C11 28 16 20 16 14C8 14 2 20 0 28Z" fill="#a5e6cc" stroke="#63b397" stroke-width="2.2" stroke-linejoin="round"/><path d="M-15 -11C-15 2 -7 8 0 8C7 8 15 2 15 -11V-24L6 -15L0 -26L-6 -15L-15 -24V-11Z" fill="#ffe699" stroke="#7a63b8" stroke-width="2.8" stroke-linejoin="round"/></g><g id="bun"><ellipse cx="-19" cy="-38" rx="12.5" ry="27" transform="rotate(-10 -19 -38)" fill="#fffdf9" stroke="#8670c7" stroke-width="4"/><ellipse cx="-19" cy="-37" rx="6.5" ry="17.5" transform="rotate(-10 -19 -37)" fill="#ffd1e3"/><ellipse cx="19" cy="-38" rx="12.5" ry="27" transform="rotate(10 19 -38)" fill="#fffdf9" stroke="#8670c7" stroke-width="4"/><ellipse cx="19" cy="-37" rx="6.5" ry="17.5" transform="rotate(10 19 -37)" fill="#ffd1e3"/><ellipse cx="0" cy="0" rx="37" ry="28" fill="#fffdf9" stroke="#8670c7" stroke-width="4"/><circle cx="-14" cy="-2" r="3.8" fill="#5a468c"/><circle cx="14" cy="-2" r="3.8" fill="#5a468c"/><ellipse cx="-23" cy="4.5" rx="6.5" ry="3.6" fill="#ffb8d2" opacity="0.9"/><ellipse cx="23" cy="4.5" rx="6.5" ry="3.6" fill="#ffb8d2" opacity="0.9"/><path d="M-3.5 2L3.5 6.5M3.5 2L-3.5 6.5" stroke="#8670c7" stroke-width="2.8" stroke-linecap="round"/></g><g id="sp"><path d="M0 -11L2.8 -2.8L11 0L2.8 2.8L0 11L-2.8 2.8L-11 0L-2.8 -2.8Z" fill="#ffe89c"/></g></defs><rect width="1440" height="900" fill="url(#sky)"/><use href="#sp" xlink:href="#sp" transform="translate(610 135)"/><use href="#sp" xlink:href="#sp" transform="translate(830 165) scale(0.8)"/><use href="#sp" xlink:href="#sp" transform="translate(320 140)"/><use href="#sp" xlink:href="#sp" transform="translate(1110 145)"/><path d="M0 730 Q380 672 740 722 T1440 705 L1440 900 L0 900 Z" fill="url(#hillBack)"/><use href="#tpLav" xlink:href="#tpLav" transform="translate(565 702)"/><use href="#tpPink" xlink:href="#tpPink" transform="translate(630 712)"/><use href="#bun" xlink:href="#bun" transform="translate(720 720)"/><use href="#tpButter" xlink:href="#tpButter" transform="translate(810 716)"/><use href="#tpPink" xlink:href="#tpPink" transform="translate(875 704)"/><use href="#tpPink" xlink:href="#tpPink" transform="translate(220 710)"/><use href="#bun" xlink:href="#bun" transform="translate(320 726) scale(0.88)"/><use href="#tpLav" xlink:href="#tpLav" transform="translate(415 718)"/><use href="#tpButter" xlink:href="#tpButter" transform="translate(1035 714)"/><use href="#bun" xlink:href="#bun" transform="translate(1135 724) scale(0.86)"/><use href="#tpLav" xlink:href="#tpLav" transform="translate(1230 708)"/><path d="M0 788 Q360 742 720 776 T1440 762 L1440 900 L0 900 Z" fill="url(#hillFront)" opacity="0.9"/></svg>`),
+    thumb: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80"><rect width="120" height="80" fill="#f6efff"/><path d="M0 58 Q60 48 120 58 L120 80 L0 80 Z" fill="#cdeee0"/><path d="M24 44V62" stroke="#63b397" stroke-width="2.5" stroke-linecap="round"/><path d="M16 38C16 45 20 48 24 48C28 48 32 45 32 38V31L27 36L24 30L21 36L16 31V38Z" fill="#ff9ebb" stroke="#7a63b8" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="52" cy="31" rx="5.5" ry="12" transform="rotate(-10 52 31)" fill="#fffdf9" stroke="#8670c7" stroke-width="2.2"/><ellipse cx="52" cy="32" rx="2.8" ry="7.5" transform="rotate(-10 52 32)" fill="#ffd1e3"/><ellipse cx="68" cy="31" rx="5.5" ry="12" transform="rotate(10 68 31)" fill="#fffdf9" stroke="#8670c7" stroke-width="2.2"/><ellipse cx="68" cy="32" rx="2.8" ry="7.5" transform="rotate(10 68 32)" fill="#ffd1e3"/><ellipse cx="60" cy="48" rx="16" ry="12.5" fill="#fffdf9" stroke="#8670c7" stroke-width="2.2"/><circle cx="54" cy="47" r="1.8" fill="#5a468c"/><circle cx="66" cy="47" r="1.8" fill="#5a468c"/><ellipse cx="49.5" cy="50" rx="3" ry="1.7" fill="#ffb8d2"/><ellipse cx="70.5" cy="50" rx="3" ry="1.7" fill="#ffb8d2"/><path d="M96 44V62" stroke="#63b397" stroke-width="2.5" stroke-linecap="round"/><path d="M88 38C88 45 92 48 96 48C100 48 104 45 104 38V31L99 36L96 30L93 36L88 31V38Z" fill="#cdbaff" stroke="#7a63b8" stroke-width="1.8" stroke-linejoin="round"/></svg>`)
   },
   {
     name: 'Mây Hồng',
-    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe8f2"/><stop offset="50%" stop-color="#f3e7ff"/><stop offset="100%" stop-color="#e3f2ff"/></linearGradient></defs><rect width="1440" height="900" fill="url(#p)"/><circle cx="200" cy="750" r="260" fill="#fff" opacity="0.55"/><circle cx="420" cy="810" r="220" fill="#fff" opacity="0.6"/><circle cx="1180" cy="780" r="280" fill="#fff" opacity="0.55"/><circle cx="950" cy="830" r="210" fill="#fff" opacity="0.5"/><circle cx="1220" cy="150" r="95" fill="#fff" opacity="0.45"/></svg>`)
+    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="pkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffcce0"/><stop offset="50%" stop-color="#ffe5f0"/><stop offset="100%" stop-color="#fff5f9"/></linearGradient><g id="clWhite"><ellipse cx="0" cy="15" rx="98" ry="30" fill="#fff5f9"/><circle cx="-48" cy="4" r="35" fill="#ffffff"/><circle cx="-6" cy="-9" r="45" fill="#ffffff"/><circle cx="40" cy="0" r="37" fill="#ffffff"/><circle cx="70" cy="12" r="24" fill="#fff5f9"/><circle cx="-74" cy="13" r="23" fill="#fff5f9"/></g><g id="clPink"><ellipse cx="0" cy="14" rx="86" ry="26" fill="#ffd9ea"/><circle cx="-40" cy="5" r="30" fill="#ffeaf3"/><circle cx="0" cy="-6" r="39" fill="#fff0f7"/><circle cx="40" cy="4" r="30" fill="#ffeaf3"/></g></defs><rect width="1440" height="900" fill="url(#pkSky)"/><use href="#clPink" xlink:href="#clPink" transform="translate(590 175)" opacity="0.9"/><use href="#clWhite" xlink:href="#clWhite" transform="translate(830 275)" opacity="0.94"/><use href="#clWhite" xlink:href="#clWhite" transform="translate(610 450) scale(0.9)" opacity="0.88"/><use href="#clPink" xlink:href="#clPink" transform="translate(845 590)" opacity="0.88"/><use href="#clWhite" xlink:href="#clWhite" transform="translate(230 210)" opacity="0.92"/><use href="#clPink" xlink:href="#clPink" transform="translate(1190 195)" opacity="0.9"/><use href="#clWhite" xlink:href="#clWhite" transform="translate(290 520)" opacity="0.86"/><use href="#clWhite" xlink:href="#clWhite" transform="translate(1155 485)" opacity="0.9"/><g fill="#ffe6f1" opacity="0.9"><circle cx="160" cy="835" r="145"/><circle cx="370" cy="850" r="135"/><circle cx="575" cy="832" r="142"/><circle cx="760" cy="848" r="150"/><circle cx="950" cy="832" r="142"/><circle cx="1160" cy="850" r="145"/><circle cx="1340" cy="835" r="140"/></g><g fill="#ffffff" opacity="0.95"><circle cx="90" cy="885" r="120"/><circle cx="280" cy="890" r="130"/><circle cx="490" cy="878" r="126"/><circle cx="680" cy="884" r="136"/><circle cx="870" cy="878" r="126"/><circle cx="1070" cy="890" r="130"/><circle cx="1270" cy="885" r="125"/></g></svg>`),
+    thumb: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80"><defs><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffc4dc"/><stop offset="100%" stop-color="#ffeef5"/></linearGradient></defs><rect width="120" height="80" fill="url(#pt)"/><g fill="#ffe3ef"><ellipse cx="36" cy="30" rx="22" ry="8"/><circle cx="26" cy="27" r="8"/><circle cx="36" cy="24" r="10"/><circle cx="46" cy="27" r="8"/></g><g fill="#ffffff"><ellipse cx="76" cy="46" rx="28" ry="10"/><circle cx="63" cy="42" r="10"/><circle cx="76" cy="38" r="13"/><circle cx="89" cy="42" r="10"/></g></svg>`)
   },
   {
     name: 'Đồi Tuyết',
@@ -2419,11 +2418,11 @@ const SUGGESTED_BACKGROUNDS = [
   },
   {
     name: 'Bạc Hà Mơ',
-    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e3faf3"/><stop offset="100%" stop-color="#ede8ff"/></linearGradient><pattern id="gm" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#96d9c6" stroke-width="1" opacity="0.32"/></pattern></defs><rect width="1440" height="900" fill="url(#m)"/><rect width="1440" height="900" fill="url(#gm)"/></svg>`)
+    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dffaf2"/><stop offset="55%" stop-color="#ebfbf6"/><stop offset="100%" stop-color="#eeeaff"/></linearGradient></defs><rect width="1440" height="900" fill="url(#m)"/><g fill="#ffffff" opacity="0.5"><circle cx="600" cy="210" r="85"/><circle cx="850" cy="360" r="110"/><circle cx="640" cy="640" r="95"/><circle cx="240" cy="260" r="120"/><circle cx="1180" cy="240" r="105"/><circle cx="1140" cy="660" r="125"/></g></svg>`)
   },
   {
     name: 'Đêm Sao Tím',
-    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22193d"/><stop offset="100%" stop-color="#3d2c63"/></linearGradient></defs><rect width="1440" height="900" fill="url(#n)"/><circle cx="1220" cy="150" r="52" fill="#fff4cc" opacity="0.9"/><circle cx="1240" cy="138" r="46" fill="#271d45"/><g fill="#fff" opacity="0.65"><circle cx="180" cy="140" r="2.5"/><circle cx="420" cy="95" r="2"/><circle cx="760" cy="180" r="3"/><circle cx="960" cy="110" r="2"/><circle cx="310" cy="310" r="2"/><circle cx="1120" cy="330" r="2.5"/></g></svg>`)
+    url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><defs><linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1f1738"/><stop offset="100%" stop-color="#3b2b63"/></linearGradient></defs><rect width="1440" height="900" fill="url(#n)"/><circle cx="820" cy="165" r="46" fill="#fff4cc" opacity="0.92"/><circle cx="838" cy="154" r="40" fill="#241b42"/><g fill="#ffffff" opacity="0.72"><circle cx="180" cy="140" r="2.5"/><circle cx="420" cy="95" r="2"/><circle cx="580" cy="130" r="2.6"/><circle cx="690" cy="220" r="2"/><circle cx="760" cy="110" r="2.2"/><circle cx="890" cy="260" r="2.5"/><circle cx="620" cy="340" r="2"/><circle cx="960" cy="110" r="2"/><circle cx="310" cy="310" r="2"/><circle cx="1160" cy="230" r="2.6"/></g></svg>`)
   },
   {
     name: 'Trời Pastel',
@@ -2783,6 +2782,7 @@ const saveVisualSettings = guard(async () => {
     btnColor: $('settingBtnColor').value
   };
   applySettingsToUI();
+  saveLocalSnapshot();
   await setDoc(doc(db, "user_settings", currentUser.uid), settings, { merge: true });
   showToast("Đã lưu cài đặt giao diện!");
 });
