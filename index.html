@@ -60,21 +60,24 @@
   --mobile-nav-h: 48px;
 }
 
-/* Fix triệt để lỗi hở đáy & giật bar iOS PWA (khóa viewport vật lý, không dùng 100vh/100dvh) */
+/* Fix triệt để lỗi hở đáy & giật bar iOS PWA: dùng chiều cao màn hình vật lý cố định (--app-h / 100lvh) */
 html {
-  position: fixed;
-  inset: 0;
   width: 100%;
-  height: 100%;
+  height: var(--app-h, 100lvh);
+  min-height: 100vh;
+  min-height: 100lvh;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   background-color: var(--color-warm-parchment);
   overscroll-behavior: none;
 }
 body {
-  position: fixed;
-  inset: 0;
+  position: relative;
   width: 100%;
-  height: 100%;
+  height: var(--app-h, 100lvh);
+  min-height: 100vh;
+  min-height: 100lvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -314,24 +317,26 @@ body.dark-mode .input {
 .auth-msg.error { color: #d94362; }
 .auth-msg.success { color: #228b57; }
 
-/* Main Layout - Flex dọc toàn màn hình vật lý: nội dung cuộn riêng, thanh bar khóa chặt ở đáy */
+/* Main Layout - phủ chuẩn 100% chiều cao vật lý màn hình iPhone (--app-h) */
 #main-app {
   display: none;
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   width: 100%;
-  height: 100%;
-  flex-direction: column;
-  overflow: hidden;
+  height: var(--app-h, 100lvh);
+  overflow: visible;
 }
 .main-content {
-  flex: 1 1 auto;
-  min-height: 0;
   width: 100%;
+  height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   padding: 0 40px;
+  min-height: 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
@@ -1207,7 +1212,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding:
       calc(max(var(--safe-top), 14px) + 10px)
       max(var(--safe-right), 14px)
-      28px
+      calc(var(--mobile-nav-h) + var(--safe-bottom) + 34px)
       max(var(--safe-left), 14px);
   }
   .container {
@@ -1251,32 +1256,36 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 18px);
   }
 
-  /* Thanh công cụ dưới đáy gắn chặt vào luồng Flex (không dùng position:fixed nên không bao giờ giật trên iOS) */
+  /* Thanh công cụ dưới đáy neo cứng vào đáy màn hình vật lý (không bị cắt chân, không giật khi cuộn) */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
-    position: relative;
-    flex: 0 0 auto;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
     z-index: 1050;
-    background-color: rgba(var(--box-rgb), 0.96);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background-color: rgb(var(--box-rgb));
     border-top: 2.5px solid var(--card-border);
     box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
-    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 6px) max(var(--safe-right), 6px);
+    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 8px) max(var(--safe-right), 6px);
     transform: translate3d(0, 0, 0);
     -webkit-transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    touch-action: none;
   }
-  /* Lớp đệm kéo dài xuống dưới đề phòng iOS bounce lộ nền */
+  /* Chân bar kéo dài sâu xuống 140px dưới mép đáy (không bị overflow:hidden cắt mất nữa) */
   .mobile-bottom-nav::after {
     content: '';
     position: absolute;
-    left: 0; right: 0;
-    top: 100%;
-    height: 120px;
-    background-color: rgba(var(--box-rgb), 0.98);
+    left: 0;
+    right: 0;
+    top: 99%;
+    height: 140px;
+    background-color: rgb(var(--box-rgb));
     pointer-events: none;
   }
 
@@ -1291,21 +1300,22 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding: 2px 0;
     cursor: pointer;
     border-radius: 14px;
-    opacity: 0.84;
+    opacity: 0.85;
     transition: transform .16s, opacity .16s, color .16s;
   }
   .mob-nav-item .nav-ico-wrap {
-    width: 52px;
-    height: 46px;
+    width: 54px;
+    height: 48px;
     border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: background-color .16s, transform .16s;
   }
+  /* Giữ nguyên kích thước icon 50x50px to như bản index (6) */
   .mob-nav-item .kw-ico {
-    width: 40px;
-    height: 40px;
+    width: 50px;
+    height: 50px;
   }
   .mob-nav-item.active {
     opacity: 1;
@@ -1316,7 +1326,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     transform: translateY(-2px);
   }
 
-  /* Nút Home ở giữa to hơn, nổi 3D vượt lên trên thanh bar */
+  /* Nút Home ở giữa to 50x50px như bản index (6) */
   .mob-nav-home {
     opacity: 1 !important;
     position: relative;
@@ -1324,7 +1334,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   .mob-home-circle {
     width: 62px;
     height: 62px;
-    margin-top: -16px;
+    margin-top: -15px;
     border-radius: 20px;
     background-color: var(--user-btn-color);
     border: 2.5px solid var(--btn-border);
@@ -1342,8 +1352,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     box-shadow: 0 1px 0 var(--btn-border);
   }
   .mob-home-circle .kw-ico {
-    width: 42px;
-    height: 42px;
+    width: 50px;
+    height: 50px;
   }
 
   /* Biến Sidebar thành Bottom Sheet trượt từ dưới lên trên Mobile */
@@ -1413,7 +1423,30 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   }
 }
 </style>
-<script>try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}</script>
+<script>
+try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}
+(function lockPhysicalViewport() {
+  function syncAppHeight() {
+    var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var h = window.innerHeight;
+    if (isStandalone && isIOS && window.screen && window.screen.height) {
+      var isLandscape = window.matchMedia('(orientation: landscape)').matches;
+      var screenH = isLandscape ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height);
+      if (screenH > h) h = screenH;
+    }
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+  }
+  syncAppHeight();
+  window.addEventListener('resize', syncAppHeight);
+  window.addEventListener('orientationchange', function() { setTimeout(syncAppHeight, 120); });
+  document.addEventListener('touchmove', function(e) {
+    if (e.target.closest && e.target.closest('#mobileBottomNav')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+})();
+</script>
 <script src="https://unpkg.com/drag-drop-touch@1.0.2/DragDropTouch.js" defer></script>
 </head>
 <body>
@@ -2198,7 +2231,7 @@ function hideStartupLoader() {
 setTimeout(() => {
   if (!authResolvedOnce) {
     hideStartupLoader();
-    if (document.getElementById('main-app').style.display !== 'flex') {
+    if (document.getElementById('main-app').style.display !== 'block') {
       document.getElementById('auth-screen').style.display = 'flex';
     }
   }
@@ -2745,7 +2778,7 @@ onAuthStateChanged(auth, async user => {
   if (user) {
     $('profileUserEmail').textContent = user.email || 'Tài khoản sổ tay';
     $('auth-screen').style.display = 'none';
-    $('main-app').style.display = 'flex';
+    $('main-app').style.display = 'block';
     const hasInstantCache = hydrateFromLocalCache(user.uid);
     if (hasInstantCache) {
       hideStartupLoader();
