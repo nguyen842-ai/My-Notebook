@@ -60,20 +60,21 @@
   --mobile-nav-h: 48px;
 }
 
-/* Fix triệt để lỗi hở đáy iOS PWA (black-translucent + Home Indicator) */
+/* Fix triệt để lỗi hở đáy & giật bar iOS PWA (khóa viewport vật lý, không dùng 100vh/100dvh) */
 html {
+  position: fixed;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  overflow: hidden;
   background-color: var(--color-warm-parchment);
   overscroll-behavior: none;
 }
 body {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -313,30 +314,24 @@ body.dark-mode .input {
 .auth-msg.error { color: #d94362; }
 .auth-msg.success { color: #228b57; }
 
-/* Main Layout - phủ 100% màn hình vật lý iOS PWA */
+/* Main Layout - Flex dọc toàn màn hình vật lý: nội dung cuộn riêng, thanh bar khóa chặt ở đáy */
 #main-app {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   width: 100%;
-  height: 100dvh;
-}
-@media all and (display-mode: standalone) {
-  html, body, #main-app {
-    height: 100vh !important;
-    min-height: 100vh !important;
-  }
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
 }
 .main-content {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 0 40px;
-  min-height: 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
@@ -1212,7 +1207,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding:
       calc(max(var(--safe-top), 14px) + 10px)
       max(var(--safe-right), 14px)
-      calc(var(--mobile-nav-h) + var(--safe-bottom) + 28px)
+      28px
       max(var(--safe-left), 14px);
   }
   .container {
@@ -1256,20 +1251,23 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 18px);
   }
 
-  /* Thanh công cụ dưới đáy phủ sát mép đáy vật lý iPhone (không còn khoảng hở) */
+  /* Thanh công cụ dưới đáy gắn chặt vào luồng Flex (không dùng position:fixed nên không bao giờ giật trên iOS) */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
     z-index: 1050;
     background-color: rgba(var(--box-rgb), 0.96);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border-top: 2.5px solid var(--card-border);
     box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
-    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 4px) max(var(--safe-right), 6px);
+    padding: 4px max(var(--safe-left), 6px) max(var(--safe-bottom), 6px) max(var(--safe-right), 6px);
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
   }
   /* Lớp đệm kéo dài xuống dưới đề phòng iOS bounce lộ nền */
   .mobile-bottom-nav::after {
@@ -1277,7 +1275,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     position: absolute;
     left: 0; right: 0;
     top: 100%;
-    height: 80px;
+    height: 120px;
     background-color: rgba(var(--box-rgb), 0.98);
     pointer-events: none;
   }
@@ -1293,12 +1291,12 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     padding: 2px 0;
     cursor: pointer;
     border-radius: 14px;
-    opacity: 0.82;
+    opacity: 0.84;
     transition: transform .16s, opacity .16s, color .16s;
   }
   .mob-nav-item .nav-ico-wrap {
     width: 52px;
-    height: 44px;
+    height: 46px;
     border-radius: 14px;
     display: flex;
     align-items: center;
@@ -1306,8 +1304,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     transition: background-color .16s, transform .16s;
   }
   .mob-nav-item .kw-ico {
-    width: 50px;
-    height: 50px;
+    width: 40px;
+    height: 40px;
   }
   .mob-nav-item.active {
     opacity: 1;
@@ -1326,7 +1324,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   .mob-home-circle {
     width: 62px;
     height: 62px;
-    margin-top: -15px;
+    margin-top: -16px;
     border-radius: 20px;
     background-color: var(--user-btn-color);
     border: 2.5px solid var(--btn-border);
@@ -1344,8 +1342,8 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     box-shadow: 0 1px 0 var(--btn-border);
   }
   .mob-home-circle .kw-ico {
-    width: 50px;
-    height: 50px;
+    width: 42px;
+    height: 42px;
   }
 
   /* Biến Sidebar thành Bottom Sheet trượt từ dưới lên trên Mobile */
@@ -1362,12 +1360,15 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     border-top: 2.5px solid var(--card-border);
     border-radius: 24px 24px 0 0;
     box-shadow: 0 -10px 36px rgba(45, 30, 85, 0.22);
-    transform: translateY(105%);
-    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom));
+    transform: translate3d(0, 105%, 0);
+    -webkit-transform: translate3d(0, 105%, 0);
+    will-change: transform;
+    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 10px);
     z-index: 1020;
   }
   .sidebar.open {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
   }
   .sheet-grabber {
     display: block;
@@ -1413,7 +1414,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 }
 </style>
 <script>try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}</script>
-<script src="https://unpkg.com/drag-drop-touch@1.0.2/DragDropTouch.js"></script>
+<script src="https://unpkg.com/drag-drop-touch@1.0.2/DragDropTouch.js" defer></script>
 </head>
 <body>
 
@@ -2185,16 +2186,23 @@ window.addEventListener("error", function(e) {
   if (loader) loader.style.display = 'none';
   console.error("Lỗi JS: ", e.message);
 });
-setTimeout(() => {
+let authResolvedOnce = false;
+function hideStartupLoader() {
   const loader = document.getElementById('startup-loader');
-  if (loader && loader.style.opacity !== '0') {
+  if (loader && loader.dataset.hidden !== '1') {
+    loader.dataset.hidden = '1';
     loader.style.opacity = '0';
-    setTimeout(() => loader.remove(), 450);
-    if (document.getElementById('auth-screen').style.display !== 'none') {
+    setTimeout(() => loader.remove(), 350);
+  }
+}
+setTimeout(() => {
+  if (!authResolvedOnce) {
+    hideStartupLoader();
+    if (document.getElementById('main-app').style.display !== 'flex') {
       document.getElementById('auth-screen').style.display = 'flex';
     }
   }
-}, 5000);
+}, 8000);
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
@@ -2202,7 +2210,7 @@ import {
   onAuthStateChanged, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import {
-  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  getFirestore, initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   collection, addDoc, getDocs, deleteDoc, doc, updateDoc, getDoc, setDoc, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
@@ -2217,7 +2225,7 @@ const app = initializeApp({
 const auth = getAuth(app);
 const isFile = location.protocol === 'file:';
 const dbOpts = { experimentalAutoDetectLongPolling: true };
-if (!isFile) dbOpts.localCache = persistentLocalCache({ tabManager: persistentMultipleTabManager() });
+if (!isFile) dbOpts.localCache = persistentLocalCache({ tabManager: persistentSingleTabManager({ forceOwnership: true }) });
 
 let db;
 try { db = initializeFirestore(app, dbOpts); } catch (e) {
@@ -2665,22 +2673,94 @@ const sendResetMailFromProfile = guard(async () => {
   showToast(`Đã gửi link đặt lại mật khẩu tới ${currentUser.email}!`);
 });
 
+/* --- SNAPSHOT CACHE CỤC BỘ GIÚP MỞ APP HIỂN THỊ TỨC THÌ (KHÔNG BAO GIỜ TRỐNG TRƠN) --- */
+const coreCacheKey = (uid, kind) => `nb_cache_${kind}_${uid}`;
+function readCoreCache(uid, kind) {
+  try { const raw = localStorage.getItem(coreCacheKey(uid, kind)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+function writeCoreCache(uid, kind, data) {
+  if (!uid) return;
+  try { localStorage.setItem(coreCacheKey(uid, kind), JSON.stringify(data)); } catch {}
+}
+function persistAllCoreCache() {
+  if (!currentUser) return;
+  writeCoreCache(currentUser.uid, 'settings', settings);
+  writeCoreCache(currentUser.uid, 'tabs', allTabs);
+  writeCoreCache(currentUser.uid, 'folders', allFolders);
+  writeCoreCache(currentUser.uid, 'entries', entriesCache);
+}
+function withTimeout(promise, ms = 8000) {
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+  ]);
+}
+
+function hydrateFromLocalCache(uid) {
+  const cSettings = readCoreCache(uid, 'settings');
+  const cTabs = readCoreCache(uid, 'tabs');
+  const cFolders = readCoreCache(uid, 'folders');
+  const cEntries = readCoreCache(uid, 'entries');
+  if (cSettings) {
+    settings = { ...settings, ...cSettings };
+    applySettingsToUI();
+  }
+  const cSavings = readLocalFinance('savings');
+  const cExpenses = readLocalFinance('expenses');
+  const cExpCats = readLocalFinance('expense_cats');
+  if (Array.isArray(cSavings)) savingsList = cSavings;
+  if (Array.isArray(cExpenses)) expenseRows = cExpenses;
+  if (Array.isArray(cExpCats)) customExpenseCategories = cExpCats;
+
+  if (Array.isArray(cTabs) && cTabs.length > 0) {
+    allTabs = cTabs.sort(byOrder);
+    allFolders = Array.isArray(cFolders) ? cFolders.sort(byOrder) : [];
+    entriesCache = Array.isArray(cEntries) ? cEntries : [];
+    if (!currentTabId || !allTabs.some(t => t.id === currentTabId)) {
+      currentTabId = allTabs[0].id;
+    }
+    renderAll();
+    renderFinance();
+    renderExpensesTab();
+    updateMobileNavHighlight();
+    return true;
+  }
+  return false;
+}
+
+let lastHiddenAt = 0;
+let isSyncingCore = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    lastHiddenAt = Date.now();
+  } else if (currentUser && lastHiddenAt && (Date.now() - lastHiddenAt > 15000)) {
+    // Khi mở lại PWA từ đa nhiệm trên iOS, tự đồng bộ lại ngầm
+    guard(loadCoreData)(true);
+  }
+});
+
 onAuthStateChanged(auth, async user => {
+  authResolvedOnce = true;
   currentUser = user;
   if (user) {
     $('profileUserEmail').textContent = user.email || 'Tài khoản sổ tay';
     $('auth-screen').style.display = 'none';
-    $('main-app').style.display = 'block';
-    await guard(loadCoreData)();
+    $('main-app').style.display = 'flex';
+    const hasInstantCache = hydrateFromLocalCache(user.uid);
+    if (hasInstantCache) {
+      hideStartupLoader();
+      // Đồng bộ mới nhất từ Firebase ở chế độ nền
+      guard(loadCoreData)(true);
+    } else {
+      await guard(loadCoreData)(false);
+      hideStartupLoader();
+    }
   } else {
     closeDrawer();
     resetLoginBtn();
     $('auth-screen').style.display = 'flex';
     $('main-app').style.display = 'none';
-  }
-  const loader = $('startup-loader');
-  if (loader) {
-    setTimeout(() => { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 450); }, Math.max(0, LOADER_MIN - (Date.now() - loaderStart)));
+    setTimeout(hideStartupLoader, Math.max(0, 300 - (Date.now() - loaderStart)));
   }
 });
 
@@ -2799,6 +2879,7 @@ const saveVisualSettings = guard(async () => {
     btnColor: $('settingBtnColor').value
   };
   applySettingsToUI();
+  writeCoreCache(currentUser.uid, "settings", settings);
   await setDoc(doc(db, "user_settings", currentUser.uid), settings, { merge: true });
   showToast("Đã lưu cài đặt giao diện!");
 });
@@ -3522,22 +3603,58 @@ function closeSpecialTab() {
 }
 
 /* --- NHẬT KÝ, TABS & THƯ MỤC --- */
-async function loadCoreData() {
-  if (!currentUser) return;
-  await loadUserSettings();
-  const [tabSnap, folderSnap, entrySnap] = await Promise.all([userQ(tabsCol), userQ(foldersCol), userQ(diaryCol), loadFinanceData()]);
-  allTabs = tabSnap.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
-  allFolders = folderSnap.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
-  entriesCache = entrySnap.docs.map(d => ({ ...d.data(), id: d.id }));
-  if (!allTabs.length) {
-    const r = await addDoc(tabsCol, { userId: currentUser.uid, name: "Chung", createdAt: new Date().toISOString(), order: 0 });
-    allTabs.push({ id: r.id, name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+async function loadCoreData(isBackground = false) {
+  if (!currentUser || isSyncingCore) return;
+  isSyncingCore = true;
+  try {
+    const [settingsRes, tabRes, folderRes, entryRes] = await Promise.allSettled([
+      withTimeout(loadUserSettings(), 8000),
+      withTimeout(userQ(tabsCol), 9000),
+      withTimeout(userQ(foldersCol), 9000),
+      withTimeout(userQ(diaryCol), 9000),
+      withTimeout(loadFinanceData(), 9000)
+    ]);
+
+    let updated = false;
+    if (tabRes.status === 'fulfilled') {
+      allTabs = tabRes.value.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
+      updated = true;
+    }
+    if (folderRes.status === 'fulfilled') {
+      allFolders = folderRes.value.docs.map(d => ({ ...d.data(), id: d.id })).sort(byOrder);
+      updated = true;
+    }
+    if (entryRes.status === 'fulfilled') {
+      entriesCache = entryRes.value.docs.map(d => ({ ...d.data(), id: d.id }));
+      updated = true;
+    }
+
+    if (!allTabs.length && tabRes.status === 'fulfilled') {
+      try {
+        const r = await withTimeout(addDoc(tabsCol, { userId: currentUser.uid, name: "Chung", createdAt: new Date().toISOString(), order: 0 }), 6000);
+        allTabs.push({ id: r.id, name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+      } catch (e) {
+        allTabs.push({ id: 'local_tab_default', name: "Chung", createdAt: new Date().toISOString(), order: 0 });
+      }
+      updated = true;
+    }
+
+    if (!currentTabId || !allTabs.some(t => t.id === currentTabId)) {
+      currentTabId = allTabs[0]?.id || null;
+    }
+
+    if (updated || !isBackground) {
+      persistAllCoreCache();
+      renderAll();
+      updateMobileNavHighlight();
+    } else if (settingsRes.status === 'fulfilled') {
+      writeCoreCache(currentUser.uid, 'settings', settings);
+    }
+  } finally {
+    isSyncingCore = false;
   }
-  currentTabId = allTabs[0].id;
-  renderAll();
-  updateMobileNavHighlight();
 }
-function renderAll() { renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries(); }
+function renderAll() { renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries(); persistAllCoreCache(); }
 
 function renderTabs() {
   const tabBtns = allTabs.map(t => `<button class="btn ${(!activeSpecialTab && t.id === currentTabId) ? 'active-tab' : ''}" draggable="true" data-type="tab" data-id="${esc(t.id)}" data-act="switch-tab">${esc(t.name)}</button>`).join('');
