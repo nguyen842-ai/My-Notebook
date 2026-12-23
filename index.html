@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Notebook">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#faf7ff" id="metaThemeColor">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,13 +48,44 @@
   --color-soft-mist: rgba(134, 112, 199, 0.28);
   --color-stone-gray: #7c6d99;
   --hover-bg: rgba(156, 130, 232, 0.12);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --mobile-nav-h: 66px;
 }
 
-html, body {
-  overscroll-behavior-y: none;
+/* Fix triệt để lỗi hở đáy iOS PWA (black-translucent + Home Indicator) */
+html {
+  height: 100%;
+  height: -webkit-fill-available;
   background-color: var(--color-warm-parchment);
+  overscroll-behavior: none;
 }
-* { touch-action: manipulation; box-sizing: border-box; }
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: var(--font-body);
+  color: var(--user-text-color);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--color-warm-parchment);
+  background-image:
+    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+}
+* { touch-action: manipulation; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 html.dark-mode, body.dark-mode {
   --color-warm-parchment: #1b162a;
@@ -63,23 +95,6 @@ html.dark-mode, body.dark-mode {
   background-color: #1b162a;
 }
 
-body {
-  font-family: var(--font-body);
-  color: var(--user-text-color);
-  margin: 0;
-  padding: 0;
-  line-height: 1.6;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-  background-image:
-    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-}
-
 body[data-has-bg="true"] {
   background-size: cover;
   background-repeat: no-repeat;
@@ -87,7 +102,7 @@ body[data-has-bg="true"] {
 
 .bg-overlay {
   position: fixed;
-  inset: 0;
+  top: 0; left: 0; right: 0; bottom: -60px; /* Phủ lố qua vùng safe-area đáy iOS */
   background:
     linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px),
@@ -233,7 +248,7 @@ body[data-has-bg="true"] .glass-panel {
   position: fixed; inset: 0; z-index: 9999;
   display: none; flex-direction: column;
   justify-content: center; align-items: center;
-  padding: 16px;
+  padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
 }
 .auth-container {
   width: 100%; max-width: 410px;
@@ -294,14 +309,23 @@ body.dark-mode .input {
 .auth-msg.error { color: #d94362; }
 .auth-msg.success { color: #228b57; }
 
-/* Main Layout */
-#main-app { display: none; width: 100%; height: 100vh; height: 100dvh; position: relative; }
+/* Main Layout - position:fixed inset:0 giúp phủ 100% vật lý iOS */
+#main-app {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .main-content {
-  height: 100%; overflow-y: auto;
-  display: flex; flex-direction: column;
-  padding: 0 40px; min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 40px;
+  min-height: 0;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: contain;
 }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 main { animation: fadeIn .28s cubic-bezier(.2,.8,.2,1) forwards; }
@@ -338,20 +362,38 @@ body.dark-mode .diary-title { text-shadow: 0 2px 0 rgba(0,0,0,0.4); }
   font-size: 20px; padding: 0;
 }
 
-/* Sidebar */
+/* Desktop Sidebar (trên Mobile biến thành Bottom Sheet theo từng mục) */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 24, 62, 0.42);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  z-index: 995;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+.sidebar-backdrop.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .sidebar {
-  width: 356px; max-width: 92vw;
-  height: 100vh; height: 100dvh;
-  overflow-y: auto; position: fixed; right: 0; top: 0;
+  width: 360px; max-width: 92vw;
+  height: 100%;
+  overflow-y: auto;
+  position: fixed; right: 0; top: 0;
   transform: translateX(108%);
-  transition: transform .3s cubic-bezier(.4,0,.2,1);
+  transition: transform .3s cubic-bezier(.32, 0.72, 0, 1);
   z-index: 1000;
   display: flex; flex-direction: column;
-  background-color: rgba(var(--box-rgb), 0.96);
+  background-color: rgba(var(--box-rgb), 0.97);
   border-left: 2.5px solid var(--card-border);
   box-shadow: -8px 0 30px rgba(70, 50, 120, 0.14);
 }
 .sidebar.open { transform: none; }
+.sheet-grabber { display: none; }
 .sidebar-header {
   padding: 18px 22px;
   font-family: var(--font-super);
@@ -359,8 +401,113 @@ body.dark-mode .diary-title { text-shadow: 0 2px 0 rgba(0,0,0,0.4); }
   background: rgba(var(--card-rgb), 0.45);
   border-bottom: 2px solid var(--card-border);
   display: flex; justify-content: space-between; align-items: center;
+  flex-shrink: 0;
 }
-.sidebar-box { padding: 20px 22px; border-bottom: 1.5px dashed var(--color-soft-mist); }
+.sidebar-scroll-body {
+  padding: 18px 20px 28px;
+  overflow-y: auto;
+  flex-grow: 1;
+  -webkit-overflow-scrolling: touch;
+}
+.drawer-section {
+  margin-bottom: 14px;
+}
+
+/* Quick Tool Grid Cards (cho mục Tiện ích trên Mobile & Desktop) */
+.quick-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.quick-tool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--card-border);
+  box-shadow: 0 4px 0 var(--card-lip);
+  background: linear-gradient(165deg, var(--card-inner) 0%, rgba(var(--card-rgb), 0.55) 100%);
+  color: var(--user-text-color);
+  font-family: var(--font-super);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+.quick-tool-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--card-lip);
+}
+.quick-tool-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--card-lip);
+}
+.quick-tool-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(var(--box-rgb), 0.92);
+  border: 1.5px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.quick-tool-sub {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.78;
+  line-height: 1.3;
+}
+
+/* Profile Card */
+.profile-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--card-border);
+  box-shadow: 0 4px 0 var(--card-lip);
+  background: linear-gradient(165deg, var(--card-inner) 0%, rgba(var(--card-rgb), 0.48) 100%);
+  margin-bottom: 14px;
+}
+.profile-user-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.profile-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(var(--box-rgb), 0.95);
+  border: 2px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.profile-email {
+  font-family: var(--font-super);
+  font-weight: 800;
+  font-size: 14.5px;
+  word-break: break-all;
+  line-height: 1.3;
+}
+.profile-badge {
+  font-size: 11.5px;
+  color: var(--color-stone-gray);
+  font-weight: 600;
+}
+.profile-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .setting-input {
   padding: 9px 13px;
   font-family: var(--font-body); font-size: 13.5px;
@@ -459,6 +606,7 @@ body.dark-mode .setting-input {
   margin-top: 12px; font-size: 14px;
   background: rgba(var(--card-rgb), 0.14);
 }
+.menu-accordion:first-child { margin-top: 0; }
 .menu-accordion summary {
   padding: 11px 14px; font-family: var(--font-super);
   font-weight: 700; cursor: pointer; outline: none;
@@ -477,18 +625,24 @@ body.dark-mode .setting-input {
   background: rgba(var(--box-rgb), 0.9);
   font-size: 13.5px; border-radius: 11px;
 }
-.list-item-row span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px; }
+.list-item-row span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
 .history-list { list-style: none; padding: 0; margin: 0; }
-.history-item a { text-decoration: none; color: var(--user-text-color); display: block; padding: 8px 11px; border-radius: 10px; transition: .18s; }
+.history-item a { text-decoration: none; color: var(--user-text-color); display: block; padding: 9px 11px; border-radius: 11px; transition: .18s; border-bottom: 1px dashed var(--color-soft-mist); }
+.history-item:last-child a { border-bottom: none; }
 .history-item a:hover { background-color: var(--hover-bg); }
-.history-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .history-date { font-size: 11.5px; color: var(--color-stone-gray); }
+
+/* Mobile Bottom Toolbar (ẩn trên Desktop) */
+.mobile-bottom-nav {
+  display: none;
+}
 
 /* Tabs Bar */
 .tabs-container {
   display: flex; gap: 9px; margin-bottom: 30px;
   padding: 10px 12px; border-radius: 18px;
-  width: fit-content; flex-wrap: wrap; align-items: center;
+  width: fit-content; max-width: 100%; flex-wrap: wrap; align-items: center;
   background-color: rgba(var(--card-rgb), 0.42);
   border: 2px solid var(--card-border);
   box-shadow: 0 4px 0 var(--card-lip);
@@ -507,7 +661,7 @@ body.dark-mode .setting-input {
   box-shadow: 0 3px 0 var(--btn-border);
 }
 
-/* Kawaii Folder Cards — Cấu trúc 2 phần: Thân thẻ + Dải chân thẻ tự động co giãn */
+/* Kawaii Folder Cards */
 .folder-grid { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 42px; }
 .folder-box {
   position: relative; overflow: hidden;
@@ -596,7 +750,7 @@ body.dark-mode .setting-input {
 }
 .back-btn:hover { transform: translateY(-1px); }
 
-/* --- FINANCE & EXPENSES (ĐÃ FIX DẢI CHÂN THẺ TỰ GIÃN THEO CHỮ, KHÔNG BAO GIỜ LỆCH) --- */
+/* --- FINANCE & EXPENSES --- */
 .finance-section-header {
   display: flex; justify-content: space-between; align-items: center;
   gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
@@ -624,7 +778,7 @@ body.dark-mode .setting-input {
 }
 .hero-card-top {
   padding: 18px 20px 14px;
-  padding-right: 92px; /* Chừa khoảng trống cho thỏ & hoa bên phải không đè chữ */
+  padding-right: 92px;
   position: relative;
   flex-grow: 1;
   display: flex;
@@ -653,7 +807,6 @@ body.dark-mode .setting-input {
   line-height: 1.25;
   word-break: break-word;
 }
-/* Cụm thỏ & hoa tulip đứng ngay trên đường chân trời của dải màu dưới */
 .hero-garden-scene {
   position: absolute;
   right: 12px;
@@ -664,7 +817,6 @@ body.dark-mode .setting-input {
   pointer-events: none;
   z-index: 1;
 }
-/* Dải màu dưới chân thẻ thật sự bọc chữ bên trong */
 .hero-footer-band {
   background-color: var(--user-card-color);
   border-top: 1.5px solid rgba(134, 112, 199, 0.25);
@@ -758,7 +910,7 @@ body.dark-mode .setting-input {
 }
 .saving-mini-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
-/* Expense Category Cards — Cũng chia 2 phần rõ ràng: Thân trên + Dải chân thẻ dưới */
+/* Expense Category Cards */
 .expense-cat-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
   gap: 15px; margin-bottom: 26px;
@@ -782,9 +934,7 @@ body.dark-mode .setting-input {
   border: 3px solid var(--btn-border);
   box-shadow: 0 5px 0 var(--btn-border), 0 0 0 3px rgba(var(--btn-rgb), 0.25);
 }
-.expense-cat-top {
-  padding: 14px 15px 10px;
-}
+.expense-cat-top { padding: 14px 15px 10px; }
 .expense-cat-header {
   display: flex; justify-content: space-between; align-items: center;
   gap: 6px; margin-bottom: 6px;
@@ -1004,6 +1154,7 @@ body.dark-mode .expense-cell-input {
   transform: translateX(-50%);
   font-family: var(--font-super); font-size: 14px; font-weight: 800;
   border-radius: 999px; opacity: 0; transition: opacity .25s;
+  max-width: 90vw;
 }
 #toast.show { visibility: visible; opacity: 1; }
 
@@ -1038,26 +1189,223 @@ body.dark-mode .expense-cell-input {
 
 body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 
+/* ==========================================================================
+   GIAO DIỆN MOBILE & iOS PWA: THANH CÔNG CỤ ĐÁY + BOTTOM SHEET THEO TỪNG MỤC
+   ========================================================================== */
 @media (max-width: 768px) {
-  .container { margin-top: 24px; margin-bottom: 0; padding-bottom: 140px !important; }
+  #openMenuBtn { display: none !important; }
+
   .main-content {
-    padding: calc(max(env(safe-area-inset-top), 18px) + 12px) max(env(safe-area-inset-right), 14px) calc(max(env(safe-area-inset-bottom), 20px) + 80px) max(env(safe-area-inset-left), 14px);
+    padding:
+      calc(max(var(--safe-top), 14px) + 10px)
+      max(var(--safe-right), 14px)
+      calc(var(--mobile-nav-h) + var(--safe-bottom) + 28px)
+      max(var(--safe-left), 14px);
   }
-  #openMenuBtn { top: calc(max(env(safe-area-inset-top), 18px) + 12px); right: 14px; width: 44px; height: 44px; }
-  .title-row { padding-right: 54px; margin-bottom: 18px; }
+  .container {
+    margin: 0 auto;
+    padding-bottom: 16px;
+  }
+  body.editor-open .container {
+    padding-bottom: 6px;
+  }
+
+  .title-row { padding-right: 0; margin-bottom: 16px; }
   .header-bunny-svg { width: 42px; height: 38px; }
-  .diary-title { font-size: 28px; }
+  .diary-title { font-size: 27px; }
+
+  /* Tabs cuộn ngang gọn trên điện thoại */
+  .tabs-container {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 10px;
+    margin-bottom: 22px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tabs-container::-webkit-scrollbar { display: none; }
+  .tabs-container .btn { flex-shrink: 0; padding: 7px 14px; font-size: 13px; }
+
   .finance-summary-row { grid-template-columns: 1fr; gap: 14px; }
   .finance-hero-value { font-size: 22px; }
   .form-grid-2 { grid-template-columns: 1fr; }
   .modal-content { padding: 20px; }
-  .editor-section { padding: 20px 16px; }
-  .input-title { font-size: 24px; }
-  .folder-grid { gap: 14px; margin-bottom: 28px; }
+  .editor-section { padding: 16px 14px; margin-bottom: 6px; }
+  .input-title { font-size: 22px; }
+  .folder-grid { gap: 14px; margin-bottom: 26px; }
   .folder-box { width: calc(50% - 7px); min-width: unset; min-height: 128px; }
   .folder-name { font-size: 15px; }
   .kawaii-window-shell { padding: 10px; border-radius: 18px; }
   .crop-container { height: 50vh; }
+
+  /* Toast nằm phía trên thanh Bottom Bar */
+  #toast {
+    bottom: calc(var(--mobile-nav-h) + var(--safe-bottom) + 18px);
+  }
+
+  /* Thanh công cụ dưới đáy phủ sát mép đáy vật lý iPhone (không còn khoảng hở) */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 1050;
+    background-color: rgba(var(--box-rgb), 0.96);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top: 2.5px solid var(--card-border);
+    box-shadow: 0 -6px 24px rgba(70, 50, 120, 0.12);
+    padding: 6px max(var(--safe-left), 6px) calc(var(--safe-bottom) + 6px) max(var(--safe-right), 6px);
+  }
+  /* Lớp đệm kéo dài xuống dưới đề phòng iOS bounce lộ nền */
+  .mobile-bottom-nav::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    top: 100%;
+    height: 60px;
+    background-color: rgba(var(--box-rgb), 0.98);
+    pointer-events: none;
+  }
+
+  .mob-nav-item {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--user-text-color);
+    font-family: var(--font-super);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    cursor: pointer;
+    border-radius: 12px;
+    opacity: 0.78;
+    transition: transform .16s, opacity .16s, color .16s;
+  }
+  .mob-nav-item .nav-ico-wrap {
+    width: 34px;
+    height: 30px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color .16s, transform .16s;
+  }
+  .mob-nav-item .kw-ico {
+    width: 22px;
+    height: 22px;
+  }
+  .mob-nav-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .mob-nav-item.active {
+    opacity: 1;
+  }
+  .mob-nav-item.active .nav-ico-wrap {
+    background: rgba(var(--card-rgb), 0.55);
+    border: 1.5px solid var(--card-border);
+    transform: translateY(-2px);
+  }
+
+  /* Nút Home ở giữa to hơn, nổi 3D vượt lên trên thanh bar */
+  .mob-nav-home {
+    opacity: 1 !important;
+    position: relative;
+  }
+  .mob-home-circle {
+    width: 56px;
+    height: 56px;
+    margin-top: -24px;
+    border-radius: 20px;
+    background-color: var(--user-btn-color);
+    border: 2.5px solid var(--btn-border);
+    box-shadow: 0 4px 0 var(--btn-border), 0 8px 18px rgba(85, 60, 145, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .15s, box-shadow .15s, filter .15s;
+  }
+  .mob-nav-home.active .mob-home-circle {
+    box-shadow: 0 4px 0 var(--btn-border), 0 0 0 4px rgba(var(--card-rgb), 0.65);
+  }
+  .mob-nav-home:active .mob-home-circle {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--btn-border);
+  }
+  .mob-home-circle .kw-ico {
+    width: 30px;
+    height: 28px;
+  }
+
+  /* Biến Sidebar thành Bottom Sheet trượt từ dưới lên trên Mobile */
+  .sidebar {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(86vh - var(--safe-top));
+    border-left: none;
+    border-top: 2.5px solid var(--card-border);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -10px 36px rgba(45, 30, 85, 0.22);
+    transform: translateY(105%);
+    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom));
+    z-index: 1020;
+  }
+  .sidebar.open {
+    transform: translateY(0);
+  }
+  .sheet-grabber {
+    display: block;
+    width: 44px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--card-border);
+    opacity: 0.45;
+    margin: 10px auto 2px;
+    flex-shrink: 0;
+  }
+  .sidebar-header {
+    padding: 12px 18px 14px;
+    background: transparent;
+    border-bottom: 1.5px dashed var(--color-soft-mist);
+  }
+  .sidebar-scroll-body {
+    padding: 14px 16px 22px;
+  }
+
+  /* Trên Mobile: chỉ hiện đúng mục được bấm trên thanh công cụ đáy */
+  .sidebar[data-mobile-pane="tools"] .drawer-section:not([data-pane="tools"]),
+  .sidebar[data-mobile-pane="appearance"] .drawer-section:not([data-pane="appearance"]),
+  .sidebar[data-mobile-pane="organize"] .drawer-section:not([data-pane="organize"]),
+  .sidebar[data-mobile-pane="profile"] .drawer-section:not([data-pane="profile"]) {
+    display: none !important;
+  }
+
+  /* Khi mở từng mục trên Mobile, mở phẳng nội dung bên trong không cần bấm mở accordion lần nữa */
+  .sidebar[data-mobile-pane="appearance"] .only-desktop-summary {
+    display: none;
+  }
+  .sidebar[data-mobile-pane="appearance"] .menu-accordion {
+    border: none;
+    background: transparent;
+    margin-top: 0;
+  }
+  .sidebar[data-mobile-pane="appearance"] .accordion-content {
+    padding: 2px 0 0;
+    background: transparent;
+    border-top: none;
+  }
 }
 </style>
 <script>try { if(localStorage.getItem('savedDarkMode')==='true')document.documentElement.classList.add('dark-mode'); } catch(e){}</script>
@@ -1067,7 +1415,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 
 <!-- BỘ THƯ VIỆN VECTOR SVG KAWAII PASTEL ĐỒNG BỘ VỚI CON THỎ TIÊU ĐỀ -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
-  <!-- 1. Con thỏ trắng má hồng (giống hệt bên cạnh tiêu đề) -->
+  <!-- 1. Con thỏ trắng má hồng -->
   <symbol id="kw-bunny" viewBox="0 0 100 88">
     <ellipse cx="33" cy="26" rx="11" ry="23" transform="rotate(-10 33 26)" fill="#FFFDF9" stroke="var(--card-border, #8670C7)" stroke-width="4.5"/>
     <ellipse cx="33" cy="27" rx="5.5" ry="15" transform="rotate(-10 33 27)" fill="#FFD1E3"/>
@@ -1081,7 +1429,45 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <path d="M47 59L53 63M53 59L47 63" stroke="var(--card-border, #8670C7)" stroke-width="2.8" stroke-linecap="round"/>
   </symbol>
 
-  <!-- 2. Hoa Tulip tím hồng pastel -->
+  <!-- 2. Ngôi nhà Home Kawaii (cho nút Home to ở giữa) -->
+  <symbol id="kw-home" viewBox="0 0 40 40">
+    <path d="M6 18.5L20 6.5L34 18.5" stroke="#5A468C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9.5 16.5L20 7.5L30.5 16.5V32C30.5 33.1 29.6 34 28.5 34H11.5C10.4 34 9.5 33.1 9.5 32V16.5Z" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M5 18.5L20 5.8L35 18.5" stroke="#FFD1E3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 18.5L20 5.8L35 18.5" stroke="#6E5AA8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="16" y="22.5" width="8" height="11.5" rx="4" fill="#E3D7FF" stroke="#6E5AA8" stroke-width="2.2"/>
+    <circle cx="20" cy="15.5" r="2.6" fill="#FFE8A3" stroke="#6E5AA8" stroke-width="1.8"/>
+  </symbol>
+
+  <!-- 3. Tiện ích / Hộp bút & sổ -->
+  <symbol id="kw-apps" viewBox="0 0 36 36">
+    <rect x="5" y="5" width="11.5" height="11.5" rx="3.5" fill="#FFD1E3" stroke="#6E5AA8" stroke-width="2.3"/>
+    <rect x="19.5" y="5" width="11.5" height="11.5" rx="3.5" fill="#E3D7FF" stroke="#6E5AA8" stroke-width="2.3"/>
+    <rect x="5" y="19.5" width="11.5" height="11.5" rx="3.5" fill="#B5EADC" stroke="#6E5AA8" stroke-width="2.3"/>
+    <rect x="19.5" y="19.5" width="11.5" height="11.5" rx="3.5" fill="#FFE8A3" stroke="#6E5AA8" stroke-width="2.3"/>
+  </symbol>
+
+  <!-- 4. Profile / Hồ sơ người dùng -->
+  <symbol id="kw-user" viewBox="0 0 36 36">
+    <circle cx="18" cy="18" r="14" fill="#F3ECFF" stroke="#6E5AA8" stroke-width="2.3"/>
+    <circle cx="18" cy="13.5" r="5.2" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2.2"/>
+    <path d="M8.8 28.2C10.6 23.8 14 21.5 18 21.5C22 21.5 25.4 23.8 27.2 28.2" fill="#FFD1E3" stroke="#6E5AA8" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- 5. Chìa khóa đổi mật khẩu -->
+  <symbol id="kw-key" viewBox="0 0 36 36">
+    <circle cx="13" cy="18" r="7.5" fill="#FFE8A3" stroke="#6E5AA8" stroke-width="2.4"/>
+    <circle cx="12" cy="18" r="2.5" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2"/>
+    <path d="M20.5 18H31V23.5M26.5 18V22.5" stroke="#6E5AA8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <!-- 6. Đăng xuất -->
+  <symbol id="kw-logout" viewBox="0 0 36 36">
+    <path d="M15 7H9C7.3 7 6 8.3 6 10V26C6 27.7 7.3 29 9 29H15" stroke="#6E5AA8" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M14 18H30M30 18L24.5 12.5M30 18L24.5 23.5" stroke="#C93458" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <!-- 7. Hoa Tulip tím hồng pastel -->
   <symbol id="kw-tulip" viewBox="0 0 36 40">
     <path d="M18 22V37" stroke="#6E5AA8" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M18 32C13 32 10 28 10 25C14 25 17 28 18 32Z" fill="#B8EBD0" stroke="#6E5AA8" stroke-width="2" stroke-linejoin="round"/>
@@ -1089,7 +1475,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <path d="M9 14C9 21 13 24 18 24C23 24 27 21 27 14V7L22 12L18 6L14 12L9 7V14Z" fill="#E599F7" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 3. Bông hoa cúc 5 cánh pastel -->
+  <!-- 8. Bông hoa cúc 5 cánh pastel -->
   <symbol id="kw-flower" viewBox="0 0 36 36">
     <circle cx="18" cy="8" r="5.5" fill="#FFD1E3" stroke="#7A63B8" stroke-width="2.2"/>
     <circle cx="27.5" cy="15" r="5.5" fill="#FFD1E3" stroke="#7A63B8" stroke-width="2.2"/>
@@ -1099,7 +1485,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <circle cx="18" cy="18" r="5.5" fill="#FFF3B0" stroke="#7A63B8" stroke-width="2.2"/>
   </symbol>
 
-  <!-- 4. Củ cà rốt pastel -->
+  <!-- 9. Củ cà rốt pastel -->
   <symbol id="kw-carrot" viewBox="0 0 36 36">
     <path d="M24 12C26 7 30 6 30 6C30 6 29 10 25 13" stroke="#68B89E" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M22 10C22 6 25 4 25 4" stroke="#68B89E" stroke-width="2.5" stroke-linecap="round"/>
@@ -1108,52 +1494,52 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <path d="M15 16L18 19M11 21L14 24" stroke="#7A63B8" stroke-width="2" stroke-linecap="round"/>
   </symbol>
 
-  <!-- 5. Đám mây mềm -->
+  <!-- 10. Đám mây mềm -->
   <symbol id="kw-cloud" viewBox="0 0 36 26">
     <path d="M9 22H27C30.8 22 33.5 19.2 33.5 15.8C33.5 12.6 31 10 27.8 9.7C26.8 5.3 22.8 2.2 18 2.2C12.8 2.2 8.5 6 7.9 11C4.8 11.5 2.5 14.1 2.5 17.2C2.5 20 5.2 22 9 22Z" fill="#FFFDF9" stroke="#7A63B8" stroke-width="2.4" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 6. Ngôi sao lấp lánh 4 cánh -->
+  <!-- 11. Ngôi sao lấp lánh 4 cánh -->
   <symbol id="kw-sparkle" viewBox="0 0 36 36">
     <path d="M18 3L21.5 14.5L33 18L21.5 21.5L18 33L14.5 21.5L3 18L14.5 14.5L18 3Z" fill="#FFF0A8" stroke="#7A63B8" stroke-width="2.3" stroke-linejoin="round"/>
     <circle cx="29" cy="7" r="2.2" fill="#FFD1E3"/>
     <circle cx="7" cy="28" r="2" fill="#CBB8FF"/>
   </symbol>
 
-  <!-- 7. Đồng xu / Túi tiết kiệm -->
+  <!-- 12. Đồng xu / Túi tiết kiệm -->
   <symbol id="kw-coin" viewBox="0 0 36 36">
     <circle cx="18" cy="18" r="13.5" fill="#FFE8A3" stroke="#7A63B8" stroke-width="2.5"/>
     <circle cx="18" cy="18" r="9.5" fill="#FFF5D1" stroke="#7A63B8" stroke-width="1.8" stroke-dasharray="3 2"/>
     <path d="M18 12.5L19.6 16.4L23.5 18L19.6 19.6L18 23.5L16.4 19.6L12.5 18L16.4 16.4L18 12.5Z" fill="#FFB8D2" stroke="#7A63B8" stroke-width="1.6" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 8. Sổ thu chi / Hóa đơn -->
+  <!-- 13. Sổ thu chi / Hóa đơn -->
   <symbol id="kw-receipt" viewBox="0 0 36 36">
     <path d="M8 5H28V31L24.5 28.5L21 31L18 28.5L15 31L11.5 28.5L8 31V5Z" fill="#FFFDF9" stroke="#7A63B8" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M13 12H23M13 17.5H23M13 23H19" stroke="#9C82E8" stroke-width="2.4" stroke-linecap="round"/>
   </symbol>
 
-  <!-- 9. Biểu đồ tăng trưởng / Lãi suất -->
+  <!-- 14. Biểu đồ tăng trưởng / Lãi suất -->
   <symbol id="kw-chart" viewBox="0 0 36 36">
     <rect x="5" y="6" width="26" height="24" rx="5" fill="#FFFDF9" stroke="#7A63B8" stroke-width="2.4"/>
     <path d="M10 23L15.5 17.5L19.5 20.5L26 13" stroke="#E57AA4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="26" cy="13" r="2.5" fill="#FFE08C" stroke="#7A63B8" stroke-width="1.8"/>
   </symbol>
 
-  <!-- 10. Bút viết Pastel -->
+  <!-- 15. Bút viết Pastel -->
   <symbol id="kw-pen" viewBox="0 0 36 36">
     <path d="M23.5 6.5L29.5 12.5L14 28H8V22L23.5 6.5Z" fill="#FFD1E3" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M20.5 9.5L26.5 15.5" stroke="#6E5AA8" stroke-width="2.2"/>
     <path d="M8 28L12 28L8 24V28Z" fill="#6E5AA8"/>
   </symbol>
 
-  <!-- 11. Thư mục Pastel -->
+  <!-- 16. Thư mục Pastel -->
   <symbol id="kw-folder" viewBox="0 0 36 36">
     <path d="M4 10C4 8.3 5.3 7 7 7H14.5L17.5 10.5H29C30.7 10.5 32 11.8 32 13.5V26C32 27.7 30.7 29 29 29H7C5.3 29 4 27.7 4 26V10Z" fill="#E3D7FF" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
     <path d="M4 15H32" stroke="#6E5AA8" stroke-width="2"/>
   </symbol>
 
-  <!-- 12. Thùng rác nhỏ -->
+  <!-- 17. Thùng rác nhỏ -->
   <symbol id="kw-trash" viewBox="0 0 36 36">
     <path d="M7 10H29" stroke="#6E5AA8" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M14 10V7C14 6 14.8 5.2 15.8 5.2H20.2C21.2 5.2 22 6 22 7V10" stroke="#6E5AA8" stroke-width="2.3"/>
@@ -1161,7 +1547,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <path d="M15.5 15.5V25M20.5 15.5V25" stroke="#6E5AA8" stroke-width="2.1" stroke-linecap="round"/>
   </symbol>
 
-  <!-- 13. Bảng màu Palette -->
+  <!-- 18. Bảng màu Palette -->
   <symbol id="kw-palette" viewBox="0 0 36 36">
     <path d="M18 5C10.3 5 4 10.8 4 18C4 25.2 9.8 31 17 31C19.3 31 21 29.3 21 27.2C21 26.2 20.6 25.3 20.1 24.6C19.7 24 19.9 23 20.8 23H23.5C28.2 23 32 19.3 32 14.6C32 9.2 25.7 5 18 5Z" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2.4"/>
     <circle cx="11.5" cy="15.5" r="2.5" fill="#FFB8D2"/>
@@ -1170,44 +1556,42 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <circle cx="12.5" cy="22" r="2.5" fill="#FFE49E"/>
   </symbol>
 
-  <!-- 14. Mặt trăng khuyết -->
+  <!-- 19. Mặt trăng khuyết -->
   <symbol id="kw-moon" viewBox="0 0 36 36">
     <path d="M25.5 22.8C19.5 22.8 14.7 18 14.7 12C14.7 9.5 15.5 7.2 17 5.4C10.8 6.2 6 11.5 6 18C6 25 11.7 30.7 18.7 30.7C24.3 30.7 29.1 27 30.8 21.9C29.2 22.5 27.4 22.8 25.5 22.8Z" fill="#FFE8A3" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 15. Bông tuyết / Hạt tuyết -->
+  <!-- 20. Bông tuyết / Hạt tuyết -->
   <symbol id="kw-snow" viewBox="0 0 36 36">
     <path d="M18 5V31M6.7 11.5L29.3 24.5M29.3 11.5L6.7 24.5" stroke="#7A9CE8" stroke-width="2.5" stroke-linecap="round"/>
     <circle cx="18" cy="18" r="3.5" fill="#E3F2FF" stroke="#7A63B8" stroke-width="2"/>
   </symbol>
 
-  <!-- 16. Thẻ Tag / Nhãn -->
+  <!-- 21. Thẻ Tag / Nhãn -->
   <symbol id="kw-tag" viewBox="0 0 36 36">
     <path d="M6 17.5V7H16.5L30 20.5L19.5 31L6 17.5Z" fill="#E3D7FF" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
     <circle cx="12.5" cy="13.5" r="2.5" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2"/>
   </symbol>
 
-  <!-- 17. Khung ảnh -->
+  <!-- 22. Khung ảnh -->
   <symbol id="kw-image" viewBox="0 0 36 36">
     <rect x="5" y="7" width="26" height="22" rx="4.5" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2.4"/>
     <circle cx="13" cy="14" r="2.8" fill="#FFE49E" stroke="#6E5AA8" stroke-width="1.8"/>
     <path d="M6 25L14 18L20 23L24.5 19L30 25" fill="#D8C8FF" stroke="#6E5AA8" stroke-width="2.2" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 18. Đĩa mềm Lưu -->
+  <!-- 23. Đĩa mềm Lưu -->
   <symbol id="kw-save" viewBox="0 0 36 36">
     <path d="M7 6H25L30 11V29C30 30.1 29.1 31 28 31H8C6.9 31 6 30.1 6 29V7C6 6.4 6.4 6 7 6Z" fill="#D8C8FF" stroke="#6E5AA8" stroke-width="2.4" stroke-linejoin="round"/>
     <rect x="11" y="6" width="12" height="8" rx="1.5" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2"/>
     <rect x="10" y="19" width="16" height="12" rx="2" fill="#FFFDF9" stroke="#6E5AA8" stroke-width="2"/>
   </symbol>
 
-  <!-- 19. Cảnh vườn Thỏ + Hoa cho góc thẻ tài chính (giống ảnh mẫu stream overlay) -->
+  <!-- 24. Cảnh vườn Thỏ + Hoa -->
   <symbol id="kw-scene-bunny-tulip" viewBox="0 0 110 56">
-    <!-- Bông cúc nhỏ -->
     <line x1="18" y1="36" x2="18" y2="54" stroke="#6E5AA8" stroke-width="2.2"/>
     <circle cx="18" cy="30" r="3.5" fill="#FFD1E3" stroke="#6E5AA8" stroke-width="1.6"/>
     <circle cx="18" cy="30" r="1.8" fill="#FFF3B0"/>
-    <!-- Bé thỏ trắng tai hồng nhô lên -->
     <ellipse cx="46" cy="19" rx="6.8" ry="15" transform="rotate(-10 46 19)" fill="#FFFDF9" stroke="var(--card-border, #8670C7)" stroke-width="2.6"/>
     <ellipse cx="46" cy="20" rx="3.4" ry="9.5" transform="rotate(-10 46 20)" fill="#FFD1E3"/>
     <ellipse cx="66" cy="19" rx="6.8" ry="15" transform="rotate(10 66 19)" fill="#FFFDF9" stroke="var(--card-border, #8670C7)" stroke-width="2.6"/>
@@ -1218,16 +1602,14 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
     <ellipse cx="43" cy="42.5" rx="3.5" ry="2" fill="#FFB8D2"/>
     <ellipse cx="69" cy="42.5" rx="3.5" ry="2" fill="#FFB8D2"/>
     <path d="M54 41L58 44M58 41L54 44" stroke="var(--card-border, #8670C7)" stroke-width="1.8" stroke-linecap="round"/>
-    <!-- Hoa tulip bên phải -->
     <line x1="92" y1="35" x2="92" y2="54" stroke="#6E5AA8" stroke-width="2.3"/>
     <path d="M85 28C85 33 88 36 92 36C96 36 99 33 99 28V22L95 26L92 21L89 26L85 22V28Z" fill="#E599F7" stroke="#6E5AA8" stroke-width="2" stroke-linejoin="round"/>
   </symbol>
 
-  <!-- 20. Cảnh Hoa Tulip + Cà rốt -->
+  <!-- 25. Cảnh Hoa Tulip + Cà rốt -->
   <symbol id="kw-scene-tulip-carrot" viewBox="0 0 100 56">
     <line x1="26" y1="34" x2="26" y2="54" stroke="#6E5AA8" stroke-width="2.3"/>
     <path d="M19 27C19 32 22 35 26 35C30 35 33 32 33 27V21L29 25L26 20L23 25L19 21V27Z" fill="#FFB8D2" stroke="#6E5AA8" stroke-width="2" stroke-linejoin="round"/>
-    <!-- Cà rốt nằm nghiêng -->
     <path d="M74 32C77 28 81 27 81 27M76 35C80 34 83 36 83 36" stroke="#68B89E" stroke-width="2.3" stroke-linecap="round"/>
     <path d="M68 31C71 31 75 35 75 38C75 41 60 51 55 51C53 51 52 50 52 48C52 44 64 31 68 31Z" fill="#C59BFF" stroke="#6E5AA8" stroke-width="2.1" stroke-linejoin="round"/>
     <line x1="90" y1="38" x2="90" y2="54" stroke="#6E5AA8" stroke-width="2.1"/>
@@ -1240,7 +1622,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 
 <div id="startup-loader">
   <svg class="loader-bunny"><use href="#kw-bunny"/></svg>
-  <div style="font-family:var(--font-super);font-weight:800;font-size:15px;opacity:.8">Chờ mình một xíu nha!...</div>
+  <div style="font-family:var(--font-super);font-weight:800;font-size:15px;opacity:.8">Đang mở sổ tay...</div>
 </div>
 
 <div id="cropModal">
@@ -1266,6 +1648,29 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
   </div>
 </div>
 
+<!-- Modal Đổi mật khẩu trong mục Profile -->
+<div class="modal-overlay" id="passwordModal">
+  <div class="modal-content blur" style="max-width:430px">
+    <div class="modal-header">
+      <h2><svg class="kw-ico-lg"><use href="#kw-key"/></svg> Đổi mật khẩu</h2>
+      <button class="icon-btn" data-act="close-pw-modal" aria-label="Đóng">✕</button>
+    </div>
+    <label class="field-label" for="curPasswordInput" style="margin-top:0">Mật khẩu hiện tại</label>
+    <input type="password" id="curPasswordInput" class="setting-input" placeholder="Nhập mật khẩu đang dùng...">
+
+    <label class="field-label" for="newPasswordInput">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+    <input type="password" id="newPasswordInput" class="setting-input" placeholder="Nhập mật khẩu mới...">
+
+    <label class="field-label" for="confirmPasswordInput">Nhập lại mật khẩu mới</label>
+    <input type="password" id="confirmPasswordInput" class="setting-input" placeholder="Xác nhận lại mật khẩu mới...">
+
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn btn-soft btn-full" data-act="send-pw-reset-mail" style="margin-top:0" title="Gửi link đổi mật khẩu về hộp thư">Gửi link qua Email</button>
+      <button class="btn btn-full" data-act="submit-pw-change" style="margin-top:0">Cập nhật</button>
+    </div>
+  </div>
+</div>
+
 <div id="auth-screen">
   <div class="auth-container blur">
     <div class="auth-inner-box">
@@ -1282,151 +1687,206 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 </div>
 
 <div id="main-app">
+  <!-- Nút mở Sidebar chỉ hiện trên Desktop -->
   <button class="btn" id="openMenuBtn" aria-label="Mở menu">☰</button>
 
-  <div class="sidebar blur" id="sidebar">
+  <!-- Lớp nền mờ khi mở Bottom Sheet trên Mobile -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Sidebar (Desktop) / Bottom Sheet phân 4 mục (Mobile) -->
+  <div class="sidebar blur" id="sidebar" data-mobile-pane="all">
+    <div class="sheet-grabber"></div>
     <div class="sidebar-header">
-      <span style="display:inline-flex;align-items:center;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:8px" id="sidebarTitleWrap">
         <svg class="kw-ico-lg" style="width:26px;height:24px"><use href="#kw-bunny"/></svg>
-        Công cụ &amp; Giao diện
+        <span id="sidebarHeaderTitle">Công cụ &amp; Giao diện</span>
       </span>
       <button id="closeMenuBtn" class="icon-btn" aria-label="Đóng">✕</button>
     </div>
-    <div class="sidebar-box">
-      <button class="btn btn-full" data-act="new-entry" style="padding:11px;margin:0 0 10px">
-        <svg class="kw-ico"><use href="#kw-pen"/></svg> Viết bài mới
-      </button>
-      <button class="btn btn-full" data-act="open-finance" style="padding:11px;margin:0 0 10px">
-        <svg class="kw-ico"><use href="#kw-coin"/></svg> Sổ Tiết Kiệm (Tài chính)
-      </button>
-      <button class="btn btn-full" data-act="open-expenses" style="padding:11px;margin:0 0 18px">
-        <svg class="kw-ico"><use href="#kw-receipt"/></svg> Bảng Chi Tiêu &amp; Chi Hộ
-      </button>
 
-      <details class="menu-accordion" open>
-        <summary>
-          <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-palette"/></svg> Cài đặt Giao diện &amp; Màu</span>
-          <span>▾</span>
-        </summary>
-        <div class="accordion-content">
-          <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:4px">
-            <label for="settingAppTitle">Tiêu đề Ứng dụng:</label>
-            <input type="text" id="settingAppTitle" class="setting-input" placeholder="Ví dụ: Nhật ký của tôi" style="margin:0">
-          </div>
+    <div class="sidebar-scroll-body">
+      <!-- MỤC 1: TIỆN ÍCH (Viết bài mới / Sổ tài chính / Bảng chi tiêu / Thùng rác) -->
+      <div class="drawer-section" data-pane="tools">
+        <div class="quick-tool-grid">
+          <button type="button" class="quick-tool-card" data-act="new-entry">
+            <div class="quick-tool-icon"><svg class="kw-ico-lg"><use href="#kw-pen"/></svg></div>
+            <div>
+              <div>Viết bài mới</div>
+              <div class="quick-tool-sub">Tạo trang nhật ký</div>
+            </div>
+          </button>
 
-          <label class="field-label" style="margin-top:12px">Bảng màu gợi ý (1 chạm):</label>
-          <div class="preset-theme-row" id="themePresetRow">
-            <button type="button" class="theme-pill" data-preset="bunny" style="background:#e3d7ff;color:#4a3a6b;border-color:#8670c7"><svg class="kw-ico-sm"><use href="#kw-bunny"/></svg> Thỏ Tím</button>
-            <button type="button" class="theme-pill" data-preset="sakura" style="background:#ffdbe8;color:#5c3346;border-color:#cc7093"><svg class="kw-ico-sm"><use href="#kw-flower"/></svg> Đào Sakura</button>
-            <button type="button" class="theme-pill" data-preset="mint" style="background:#d4f5ec;color:#274f46;border-color:#5ca897"><svg class="kw-ico-sm"><use href="#kw-tulip"/></svg> Bạc Hà</button>
-            <button type="button" class="theme-pill" data-preset="butter" style="background:#ffebcc;color:#593d2b;border-color:#cc8a56"><svg class="kw-ico-sm"><use href="#kw-carrot"/></svg> Kem Cà Rốt</button>
-            <button type="button" class="theme-pill" data-preset="night" style="background:#352c52;color:#f2ecff;border-color:#7d68ba"><svg class="kw-ico-sm"><use href="#kw-moon"/></svg> Đêm Tím</button>
-          </div>
+          <button type="button" class="quick-tool-card" data-act="open-finance">
+            <div class="quick-tool-icon"><svg class="kw-ico-lg"><use href="#kw-coin"/></svg></div>
+            <div>
+              <div>Sổ Tài Chính</div>
+              <div class="quick-tool-sub">Tiết kiệm &amp; lãi suất</div>
+            </div>
+          </button>
 
-          <label class="field-label">Tùy chỉnh màu từng phần tử:</label>
-          <div class="color-picker-grid">
-            <label class="color-chip-box">
-              <span>Cards</span>
-              <input type="color" id="settingCardColor" title="Màu các thẻ Cards">
-            </label>
-            <label class="color-chip-box">
-              <span>Boxes</span>
-              <input type="color" id="settingBoxColor" title="Màu hộp & bảng Boxes">
-            </label>
-            <label class="color-chip-box">
-              <span>Buttons</span>
-              <input type="color" id="settingBtnColor" title="Màu nút bấm Buttons">
-            </label>
-            <label class="color-chip-box">
-              <span>Màu chữ</span>
-              <input type="color" id="settingTextColor" title="Màu chữ chung">
-            </label>
-          </div>
+          <button type="button" class="quick-tool-card" data-act="open-expenses">
+            <div class="quick-tool-icon"><svg class="kw-ico-lg"><use href="#kw-receipt"/></svg></div>
+            <div>
+              <div>Bảng Chi Tiêu</div>
+              <div class="quick-tool-sub">Thu chi &amp; chi hộ</div>
+            </div>
+          </button>
 
-          <div class="setting-item">
-            <label for="snowToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-snow"/></svg> Hiệu ứng dot tuyết rơi</label>
-            <input type="checkbox" id="snowToggle" checked>
-          </div>
-          <div class="setting-item">
-            <label for="darkModeToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-moon"/></svg> Chế độ Tối (Dark Mode)</label>
-            <input type="checkbox" id="darkModeToggle">
-          </div>
-          <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:6px">
-            <label for="fontSizeSlider">Cỡ chữ soạn thảo</label>
-            <input type="range" id="fontSizeSlider" min="14" max="32" value="16" style="width:100%">
-          </div>
+          <button type="button" class="quick-tool-card" data-act="open-trash">
+            <div class="quick-tool-icon"><svg class="kw-ico-lg"><use href="#kw-trash"/></svg></div>
+            <div>
+              <div>Thùng Rác</div>
+              <div class="quick-tool-sub">Khôi phục bài đã xóa</div>
+            </div>
+          </button>
+        </div>
+      </div>
 
-          <div style="margin-top:12px;border-top:1.5px dashed var(--color-soft-mist);padding-top:12px">
-            <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px"><svg class="kw-ico"><use href="#kw-sparkle"/></svg> Nền gợi ý:</label>
-            <div class="suggested-bg-grid" id="suggestedBgGrid"></div>
-
-            <label style="font-size:13px;font-weight:700;display:block;margin-top:12px">Link ảnh nền (URL):</label>
-            <div style="display:flex;gap:6px;margin-top:4px">
-              <input type="text" id="settingBgUrl" class="setting-input" placeholder="Dán link ảnh https://..." style="margin:0">
-              <button class="btn btn-soft" type="button" data-act="clear-bg" title="Về nền kẻ ô mặc định" style="padding:0 11px;flex-shrink:0">✕</button>
+      <!-- MỤC 2: CÀI ĐẶT GIAO DIỆN -->
+      <div class="drawer-section" data-pane="appearance">
+        <details class="menu-accordion" open>
+          <summary class="only-desktop-summary">
+            <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-palette"/></svg> Cài đặt Giao diện &amp; Màu</span>
+            <span>▾</span>
+          </summary>
+          <div class="accordion-content">
+            <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:4px">
+              <label for="settingAppTitle">Tiêu đề Ứng dụng:</label>
+              <input type="text" id="settingAppTitle" class="setting-input" placeholder="Ví dụ: Nhật ký của tôi" style="margin:0">
             </div>
 
-            <input type="file" id="localBgUploader" accept="image/*" style="display:none">
-            <button class="btn btn-soft btn-full" data-act="pick-bg"><svg class="kw-ico"><use href="#kw-image"/></svg> Tải ảnh từ máy (Cắt thủ công)</button>
-            <div class="history-grid-container" id="imageHistoryGrid"></div>
-            <button class="btn btn-full" data-act="save-visual" style="margin-top:12px"><svg class="kw-ico"><use href="#kw-save"/></svg> Lưu Cài Đặt Giao Diện</button>
-          </div>
-        </div>
-      </details>
+            <label class="field-label" style="margin-top:12px">Bảng màu gợi ý (1 chạm):</label>
+            <div class="preset-theme-row" id="themePresetRow">
+              <button type="button" class="theme-pill" data-preset="bunny" style="background:#e3d7ff;color:#4a3a6b;border-color:#8670c7"><svg class="kw-ico-sm"><use href="#kw-bunny"/></svg> Thỏ Tím</button>
+              <button type="button" class="theme-pill" data-preset="sakura" style="background:#ffdbe8;color:#5c3346;border-color:#cc7093"><svg class="kw-ico-sm"><use href="#kw-flower"/></svg> Đào Sakura</button>
+              <button type="button" class="theme-pill" data-preset="mint" style="background:#d4f5ec;color:#274f46;border-color:#5ca897"><svg class="kw-ico-sm"><use href="#kw-tulip"/></svg> Bạc Hà</button>
+              <button type="button" class="theme-pill" data-preset="butter" style="background:#ffebcc;color:#593d2b;border-color:#cc8a56"><svg class="kw-ico-sm"><use href="#kw-carrot"/></svg> Kem Cà Rốt</button>
+              <button type="button" class="theme-pill" data-preset="night" style="background:#352c52;color:#f2ecff;border-color:#7d68ba"><svg class="kw-ico-sm"><use href="#kw-moon"/></svg> Đêm Tím</button>
+            </div>
 
-      <details class="menu-accordion">
-        <summary>
-          <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-tag"/></svg> Quản lý Tabs</span>
-          <span>▾</span>
-        </summary>
-        <div class="accordion-content">
-          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-            <input type="text" id="newTabName" class="setting-input" placeholder="Tên Tab mới..." style="margin:0">
-            <button class="btn btn-full" data-act="new-tab" style="margin:0">+ Tạo Tab</button>
-          </div>
-          <div id="tabSettingsList"></div>
-        </div>
-      </details>
+            <label class="field-label">Tùy chỉnh màu từng phần tử:</label>
+            <div class="color-picker-grid">
+              <label class="color-chip-box">
+                <span>Cards</span>
+                <input type="color" id="settingCardColor" title="Màu các thẻ Cards">
+              </label>
+              <label class="color-chip-box">
+                <span>Boxes</span>
+                <input type="color" id="settingBoxColor" title="Màu hộp & bảng Boxes">
+              </label>
+              <label class="color-chip-box">
+                <span>Buttons</span>
+                <input type="color" id="settingBtnColor" title="Màu nút bấm Buttons">
+              </label>
+              <label class="color-chip-box">
+                <span>Màu chữ</span>
+                <input type="color" id="settingTextColor" title="Màu chữ chung">
+              </label>
+            </div>
 
-      <details class="menu-accordion">
-        <summary>
-          <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-folder"/></svg> Quản lý Thư mục</span>
-          <span>▾</span>
-        </summary>
-        <div class="accordion-content">
-          <details class="menu-accordion" style="margin-top:0">
-            <summary>+ Tạo thư mục mới <span>▾</span></summary>
-            <div class="accordion-content" style="display:flex;flex-direction:column;gap:8px">
-              <input type="text" id="newFolderName" class="setting-input" placeholder="Tên Thư mục mới..." style="margin:0">
+            <div class="setting-item">
+              <label for="snowToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-snow"/></svg> Hiệu ứng dot tuyết rơi</label>
+              <input type="checkbox" id="snowToggle" checked>
+            </div>
+            <div class="setting-item">
+              <label for="darkModeToggle" style="display:inline-flex;align-items:center;gap:6px"><svg class="kw-ico"><use href="#kw-moon"/></svg> Chế độ Tối (Dark Mode)</label>
+              <input type="checkbox" id="darkModeToggle">
+            </div>
+            <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:6px">
+              <label for="fontSizeSlider">Cỡ chữ soạn thảo</label>
+              <input type="range" id="fontSizeSlider" min="14" max="32" value="16" style="width:100%">
+            </div>
+
+            <div style="margin-top:12px;border-top:1.5px dashed var(--color-soft-mist);padding-top:12px">
+              <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px"><svg class="kw-ico"><use href="#kw-sparkle"/></svg> Nền gợi ý:</label>
+              <div class="suggested-bg-grid" id="suggestedBgGrid"></div>
+
+              <label style="font-size:13px;font-weight:700;display:block;margin-top:12px">Link ảnh nền (URL):</label>
+              <div style="display:flex;gap:6px;margin-top:4px">
+                <input type="text" id="settingBgUrl" class="setting-input" placeholder="Dán link ảnh https://..." style="margin:0">
+                <button class="btn btn-soft" type="button" data-act="clear-bg" title="Về nền kẻ ô mặc định" style="padding:0 11px;flex-shrink:0">✕</button>
+              </div>
+
+              <input type="file" id="localBgUploader" accept="image/*" style="display:none">
+              <button class="btn btn-soft btn-full" data-act="pick-bg"><svg class="kw-ico"><use href="#kw-image"/></svg> Tải ảnh từ máy (Cắt thủ công)</button>
+              <div class="history-grid-container" id="imageHistoryGrid"></div>
+              <button class="btn btn-full" data-act="save-visual" style="margin-top:12px"><svg class="kw-ico"><use href="#kw-save"/></svg> Lưu Cài Đặt Giao Diện</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- MỤC 3: QUẢN LÝ TABS & THƯ MỤC -->
+      <div class="drawer-section" data-pane="organize">
+        <details class="menu-accordion" open>
+          <summary>
+            <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-tag"/></svg> Quản lý Tabs</span>
+            <span>▾</span>
+          </summary>
+          <div class="accordion-content">
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+              <input type="text" id="newTabName" class="setting-input" placeholder="Tên Tab mới..." style="margin:0">
+              <button class="btn" data-act="new-tab" style="margin:0;flex-shrink:0">+ Tạo</button>
+            </div>
+            <div id="tabSettingsList"></div>
+          </div>
+        </details>
+
+        <details class="menu-accordion" open>
+          <summary>
+            <span style="display:inline-flex;align-items:center;gap:7px"><svg class="kw-ico"><use href="#kw-folder"/></svg> Quản lý Thư mục</span>
+            <span>▾</span>
+          </summary>
+          <div class="accordion-content">
+            <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1.5px dashed var(--color-soft-mist)">
+              <input type="text" id="newFolderName" class="setting-input" placeholder="Tên Thư mục mới (trong Tab đang mở)..." style="margin:0">
               <input type="text" id="newFolderImage" class="setting-input" placeholder="Link ảnh bìa (tùy chọn)..." style="margin:0">
-              <button class="btn btn-full" data-act="new-folder" style="margin:0">Tạo Thư mục</button>
+              <button class="btn btn-full" data-act="new-folder" style="margin:0">+ Tạo Thư mục</button>
             </div>
-          </details>
-          <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:4px;margin:14px 0 8px">
-            <label for="sortSelect">Sắp xếp tài liệu:</label>
-            <select id="sortSelect" class="folder-select" style="width:100%;margin:0">
-              <option value="updated-desc">Cập nhật gần nhất</option>
-              <option value="updated-asc">Cập nhật cũ nhất</option>
-              <option value="name">Theo tên (A → Z)</option>
-            </select>
+            <div class="setting-item" style="flex-direction:column;align-items:flex-start;gap:4px;margin:12px 0 8px">
+              <label for="sortSelect">Sắp xếp tài liệu:</label>
+              <select id="sortSelect" class="folder-select" style="width:100%;margin:0">
+                <option value="updated-desc">Cập nhật gần nhất</option>
+                <option value="updated-asc">Cập nhật cũ nhất</option>
+                <option value="name">Theo tên (A → Z)</option>
+              </select>
+            </div>
+            <div id="folderSettingsList"></div>
           </div>
-          <div id="folderSettingsList"></div>
+        </details>
+      </div>
+
+      <!-- MỤC 4: PROFILE (Đổi mật khẩu, Đăng xuất, Hoạt động gần đây) -->
+      <div class="drawer-section" data-pane="profile">
+        <div class="profile-card">
+          <div class="profile-user-row">
+            <div class="profile-avatar"><svg class="kw-ico-lg" style="width:30px;height:28px"><use href="#kw-bunny"/></svg></div>
+            <div style="min-width:0">
+              <div class="profile-badge">Tài khoản đang đăng nhập</div>
+              <div class="profile-email" id="profileUserEmail">Đang tải...</div>
+            </div>
+          </div>
+          <div class="profile-actions-row">
+            <button type="button" class="btn btn-soft" data-act="open-pw-modal" style="padding:8px 10px;font-size:13px">
+              <svg class="kw-ico-sm"><use href="#kw-key"/></svg> Đổi mật khẩu
+            </button>
+            <button type="button" class="btn btn-danger" data-act="logout" style="padding:8px 10px;font-size:13px">
+              <svg class="kw-ico-sm"><use href="#kw-logout"/></svg> Đăng xuất
+            </button>
+          </div>
         </div>
-      </details>
 
-      <button class="btn btn-soft btn-full" data-act="open-trash" style="margin-top:18px"><svg class="kw-ico"><use href="#kw-trash"/></svg> Thùng rác bài viết</button>
-      <button class="btn btn-danger btn-full" data-act="logout" style="margin-top:10px">Đăng Xuất</button>
-    </div>
-
-    <div class="sidebar-box" style="flex-grow:1;border-bottom:none">
-      <h3 style="font-family:var(--font-super);font-size:13.5px;font-weight:800;color:var(--color-stone-gray);margin-top:0;display:flex;align-items:center;gap:6px">
-        <svg class="kw-ico"><use href="#kw-tulip"/></svg> Hoạt động gần đây
-      </h3>
-      <ul class="history-list" id="sidebarHistoryList"><li style="font-size:13px;color:gray">Đang tải...</li></ul>
+        <div class="glass-panel" style="border-radius:16px;padding:14px">
+          <h3 style="font-family:var(--font-super);font-size:14px;font-weight:800;color:var(--user-text-color);margin:0 0 8px;display:flex;align-items:center;gap:6px">
+            <svg class="kw-ico"><use href="#kw-tulip"/></svg> Hoạt động gần đây
+          </h3>
+          <ul class="history-list" id="sidebarHistoryList"><li style="font-size:13px;color:gray">Đang tải...</li></ul>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="main-content">
+  <div class="main-content" id="mainScrollArea">
     <div class="container">
       <header id="mainHeader">
         <div class="title-row">
@@ -1446,9 +1906,9 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
         </div>
       </main>
 
-      <!-- TAB TÀI CHÍNH: SỔ TIẾT KIỆM (ĐÃ SỬA CHÂN THẺ TỰ CO GIÃN THEO CHỮ + HỌA TIẾT SVG PASTEL) -->
+      <!-- TAB TÀI CHÍNH: SỔ TIẾT KIỆM -->
       <main id="financeView" style="display:none;flex-direction:column;flex-grow:1">
-        <button class="back-btn" data-act="close-finance">← Quay lại sổ tay</button>
+        <button class="back-btn" data-act="close-finance">← Quay lại trang chính</button>
 
         <div id="financeSummaryRow" class="finance-summary-row">
           <div class="finance-hero-card">
@@ -1504,16 +1964,16 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 
       <!-- TAB CHI TIÊU & CHI HỘ -->
       <main id="expensesView" style="display:none;flex-direction:column;flex-grow:1">
-        <button class="back-btn" data-act="close-expenses">← Quay lại sổ tay</button>
+        <button class="back-btn" data-act="close-expenses">← Quay lại trang chính</button>
 
         <div class="finance-section-header">
-          <h2 class="finance-section-title"><svg class="kw-ico-lg"><use href="#kw-tag"/></svg> Quản lý thu chi</h2>
+          <h2 class="finance-section-title"><svg class="kw-ico-lg"><use href="#kw-tag"/></svg> Thẻ Bảng Thu Chi / Người Chi Hộ</h2>
           <button class="btn" data-act="add-expense-category">+ Tạo bảng thu chi mới</button>
         </div>
         <div id="expenseCategoryGrid" class="expense-cat-grid"></div>
 
         <div class="finance-section-header">
-          <h2 class="finance-section-title"><svg class="kw-ico-lg"><use href="#kw-receipt"/></svg> <span id="expenseTableHeading">Bảng chi tiết</span></h2>
+          <h2 class="finance-section-title"><svg class="kw-ico-lg"><use href="#kw-receipt"/></svg> <span id="expenseTableHeading">Bảng Thu Chi — Tất cả</span></h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn" data-act="add-expense-row">+ Thêm dòng</button>
             <button class="btn btn-soft" data-act="clear-expenses" title="Xóa toàn bộ các dòng đang hiển thị"><svg class="kw-ico-sm"><use href="#kw-trash"/></svg> Xóa các dòng</button>
@@ -1550,7 +2010,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
                 <tbody id="expenseTableBody"></tbody>
                 <tfoot>
                   <tr class="expense-total-row">
-                    <td colspan="2">Tổng cộng</td>
+                    <td colspan="2">Tổng cộng (đang hiển thị)</td>
                     <td style="text-align:right;color:#1b8a4b" id="totalActualReceived">0 ₫</td>
                     <td style="text-align:right;color:#c93458" id="totalActualSpent">0 ₫</td>
                     <td style="text-align:center;font-size:12px;color:var(--color-stone-gray)">Tự động</td>
@@ -1568,7 +2028,7 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
 
       <main id="folderDetailView" style="display:none;flex-direction:column;flex-grow:1">
         <button class="back-btn" data-act="close-folder">← Quay lại danh sách</button>
-        <h2 style="font-family:var(--font-super);font-size:30px;font-weight:800;margin:0 0 24px;display:flex;align-items:center;gap:10px">
+        <h2 style="font-family:var(--font-super);font-size:28px;font-weight:800;margin:0 0 22px;display:flex;align-items:center;gap:10px">
           <svg class="kw-ico-lg" style="width:30px;height:30px"><use href="#kw-folder"/></svg>
           <span id="folderDetailTitle">Tên thư mục</span>
         </h2>
@@ -1606,6 +2066,36 @@ body:not(.editor-open) .container { flex-shrink: 0; min-height: min-content; }
       </main>
     </div>
   </div>
+
+  <!-- THANH CÔNG CỤ DƯỚI ĐÁY CHO ĐIỆN THOẠI (5 NÚT, NÚT HOME Ở GIỮA TO HƠN) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Điều hướng chính">
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="tools">
+      <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-apps"/></svg></div>
+      <span class="mob-nav-label">Tiện ích</span>
+    </button>
+
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="appearance">
+      <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-palette"/></svg></div>
+      <span class="mob-nav-label">Giao diện</span>
+    </button>
+
+    <button type="button" class="mob-nav-item mob-nav-home active" data-act="go-home" id="mobHomeBtn" aria-label="Về trang chính">
+      <div class="mob-home-circle">
+        <svg class="kw-ico"><use href="#kw-home"/></svg>
+      </div>
+      <span class="mob-nav-label">Trang chính</span>
+    </button>
+
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="organize">
+      <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-folder"/></svg></div>
+      <span class="mob-nav-label">Quản lý</span>
+    </button>
+
+    <button type="button" class="mob-nav-item" data-act="mob-pane" data-pane="profile">
+      <div class="nav-ico-wrap"><svg class="kw-ico"><use href="#kw-user"/></svg></div>
+      <span class="mob-nav-label">Profile</span>
+    </button>
+  </nav>
 </div>
 
 <!-- Modal Thêm / Sửa Sổ Tiết Kiệm -->
@@ -1708,8 +2198,14 @@ setTimeout(() => {
 }, 5000);
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, getDocs, deleteDoc, doc, updateDoc, getDoc, setDoc, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
+  onAuthStateChanged, sendPasswordResetEmail, updatePassword, EmailAuthProvider, reauthenticateWithCredential
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import {
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, addDoc, getDocs, deleteDoc, doc, updateDoc, getDoc, setDoc, query, where, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyBGmLt1ka6mEVFcAlKU0-q6or66jTsuep4",
@@ -1760,7 +2256,6 @@ const pad2 = n => String(n).padStart(2, '0');
 const toISODate = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const todayISO = () => toISODate(new Date());
 
-/* Helper tạo thẻ SVG Kawaii đồng bộ */
 const kwSvg = (name, cls = 'kw-ico') => `<svg class="${cls}" aria-hidden="true"><use href="#kw-${name}"/></svg>`;
 
 const vndFmt = new Intl.NumberFormat('vi-VN');
@@ -1771,6 +2266,72 @@ const parseMoneyInput = val => {
   const num = parseFloat(cleaned);
   return Number.isFinite(num) ? num : 0;
 };
+
+/* --- ĐIỀU HƯỚNG DRAWER / BOTTOM SHEET MOBILE & DESKTOP --- */
+const PANE_TITLES = {
+  all: 'Công cụ & Giao diện',
+  tools: 'Tiện ích nhanh',
+  appearance: 'Cài đặt Giao diện',
+  organize: 'Quản lý Tabs & Thư mục',
+  profile: 'Hồ sơ & Hoạt động'
+};
+
+function updateMobileNavHighlight() {
+  const sb = $('sidebar');
+  const isSheetOpen = sb.classList.contains('open');
+  const activePane = sb.dataset.mobilePane;
+
+  document.querySelectorAll('#mobileBottomNav [data-act="mob-pane"]').forEach(btn => {
+    btn.classList.toggle('active', isSheetOpen && btn.dataset.pane === activePane);
+  });
+
+  const isAtMainHome = !isSheetOpen && !activeSpecialTab && !currentFolderViewId && !document.body.classList.contains('editor-open');
+  $('mobHomeBtn')?.classList.toggle('active', isAtMainHome);
+}
+
+function openDrawerPane(pane = 'all') {
+  const sb = $('sidebar');
+  const isMobile = window.innerWidth <= 768;
+
+  if (isMobile && sb.classList.contains('open') && sb.dataset.mobilePane === pane) {
+    closeDrawer();
+    return;
+  }
+
+  sb.dataset.mobilePane = isMobile ? pane : 'all';
+  $('sidebarHeaderTitle').textContent = PANE_TITLES[isMobile ? pane : 'all'] || PANE_TITLES.all;
+  sb.classList.add('open');
+  $('sidebarBackdrop').classList.add('show');
+  updateMobileNavHighlight();
+}
+
+function closeDrawer() {
+  $('sidebar').classList.remove('open');
+  $('sidebarBackdrop').classList.remove('show');
+  updateMobileNavHighlight();
+}
+
+function goHomeMain() {
+  closeDrawer();
+  activeSpecialTab = null;
+  currentFolderViewId = null;
+  currentEditingId = null;
+  document.body.classList.remove('editor-open');
+  ['financeView', 'expensesView', 'folderDetailView', 'editorView'].forEach(id => $(id).style.display = 'none');
+  $('mainHeader').style.display = 'block';
+  $('mainBlogView').style.display = 'flex';
+  renderTabs();
+  renderEntries();
+  $('mainScrollArea')?.scrollTo({ top: 0, behavior: 'smooth' });
+  updateMobileNavHighlight();
+}
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 768) {
+    $('sidebar').dataset.mobilePane = 'all';
+    $('sidebarHeaderTitle').textContent = PANE_TITLES.all;
+  }
+});
 
 /* --- BỘ XỬ LÝ MÀU ĐỘNG CHO CARDS, BOXES, BUTTONS --- */
 function hexToRgbObj(hex, fallback = { r: 203, g: 184, b: 255 }) {
@@ -1830,6 +2391,9 @@ function applyDynamicColors(cfg) {
   root.setProperty('--btn-border', shiftColor(btn, -48));
   root.setProperty('--btn-lip', shiftColor(btn, -36));
   root.setProperty('--btn-text', getContrastText(btn));
+
+  const metaTheme = $('metaThemeColor');
+  if (metaTheme) metaTheme.setAttribute('content', cfg.isDark ? '#1b162a' : box);
 }
 
 /* --- NỀN GỢI Ý --- */
@@ -1924,7 +2488,7 @@ let snowActive = true;
   requestAnimationFrame(tick);
 })();
 
-/* --- CUSTOM KAWAII DIALOG (ICON BẰNG VECTOR SVG THỎ / TULIP / THÙNG RÁC) --- */
+/* --- CUSTOM KAWAII DIALOG --- */
 function openKawaiiDialog({ title, msg, isPrompt = false, defaultValue = '', placeholder = '', iconName = 'bunny', danger = false }) {
   return new Promise(resolve => {
     const modal = $('kawaiiDialogModal');
@@ -2060,13 +2624,57 @@ function toggleAuth() {
   authMsg.style.display = "none";
 }
 
+/* --- ĐỔI MẬT KHẨU TRONG PROFILE --- */
+function openPasswordModal() {
+  $('curPasswordInput').value = '';
+  $('newPasswordInput').value = '';
+  $('confirmPasswordInput').value = '';
+  $('passwordModal').style.display = 'flex';
+}
+function closePasswordModal() {
+  $('passwordModal').style.display = 'none';
+}
+const submitPasswordChange = guard(async () => {
+  if (!currentUser || !currentUser.email) return;
+  const curPw = $('curPasswordInput').value;
+  const newPw = $('newPasswordInput').value;
+  const cfmPw = $('confirmPasswordInput').value;
+
+  if (!curPw) return showToast("Vui lòng nhập mật khẩu hiện tại!");
+  if (newPw.length < 6) return showToast("Mật khẩu mới cần ít nhất 6 ký tự!");
+  if (newPw !== cfmPw) return showToast("Mật khẩu xác nhận không khớp!");
+
+  try {
+    const cred = EmailAuthProvider.credential(currentUser.email, curPw);
+    await reauthenticateWithCredential(currentUser, cred);
+    await updatePassword(currentUser, newPw);
+    closePasswordModal();
+    showToast("Đã đổi mật khẩu thành công!");
+  } catch (err) {
+    if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
+      showToast("Mật khẩu hiện tại không đúng!");
+    } else {
+      showToast("Không đổi được mật khẩu: " + (err.code || err.message));
+    }
+  }
+});
+
+const sendResetMailFromProfile = guard(async () => {
+  if (!currentUser?.email) return;
+  await sendPasswordResetEmail(auth, currentUser.email);
+  closePasswordModal();
+  showToast(`Đã gửi link đặt lại mật khẩu tới ${currentUser.email}!`);
+});
+
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   if (user) {
+    $('profileUserEmail').textContent = user.email || 'Tài khoản sổ tay';
     $('auth-screen').style.display = 'none';
     $('main-app').style.display = 'block';
     await guard(loadCoreData)();
   } else {
+    closeDrawer();
     resetLoginBtn();
     $('auth-screen').style.display = 'flex';
     $('main-app').style.display = 'none';
@@ -2891,7 +3499,7 @@ $('savingPresetRow').addEventListener('click', e => {
 });
 
 function openSpecialTab(tabName) {
-  $('sidebar').classList.remove('open');
+  closeDrawer();
   activeSpecialTab = tabName;
   currentFolderViewId = null;
   currentEditingId = null;
@@ -2906,15 +3514,12 @@ function openSpecialTab(tabName) {
     renderExpensesTab();
   }
   renderTabs();
+  $('mainScrollArea')?.scrollTo({ top: 0, behavior: 'smooth' });
+  updateMobileNavHighlight();
 }
 
 function closeSpecialTab() {
-  activeSpecialTab = null;
-  $('financeView').style.display = 'none';
-  $('expensesView').style.display = 'none';
-  $('mainHeader').style.display = 'block';
-  $('mainBlogView').style.display = 'flex';
-  renderTabs();
+  goHomeMain();
 }
 
 /* --- NHẬT KÝ, TABS & THƯ MỤC --- */
@@ -2931,6 +3536,7 @@ async function loadCoreData() {
   }
   currentTabId = allTabs[0].id;
   renderAll();
+  updateMobileNavHighlight();
 }
 function renderAll() { renderTabs(); renderFolderSelect(); renderSidebarSettings(); renderEntries(); }
 
@@ -2948,7 +3554,7 @@ function renderFolderSelect() {
 function renderSidebarSettings() {
   $('tabSettingsList').innerHTML = allTabs.map(t => `<div class="list-item-row"><span>${esc(t.name)}</span><div style="display:flex;gap:4px"><button class="icon-btn" data-act="edit-tab" data-id="${esc(t.id)}">${kwSvg('pen', 'kw-ico-sm')}</button><button class="icon-btn del-btn" data-act="delete-tab" data-id="${esc(t.id)}">${kwSvg('trash', 'kw-ico-sm')}</button></div></div>`).join('');
   const fs = allFolders.filter(f => f.tabId === currentTabId).sort(byOrder);
-  $('folderSettingsList').innerHTML = fs.length ? fs.map(f => `<div class="list-item-row"><span>${esc(f.name)}</span><div style="display:flex;gap:4px"><button class="icon-btn" data-act="edit-folder" data-id="${esc(f.id)}">${kwSvg('pen', 'kw-ico-sm')}</button><button class="icon-btn del-btn" data-act="delete-folder" data-id="${esc(f.id)}">${kwSvg('trash', 'kw-ico-sm')}</button></div></div>`).join('') : '<div style="font-size:13px;color:var(--color-stone-gray);font-style:italic">Chưa có thư mục</div>';
+  $('folderSettingsList').innerHTML = fs.length ? fs.map(f => `<div class="list-item-row"><span>${esc(f.name)}</span><div style="display:flex;gap:4px"><button class="icon-btn" data-act="edit-folder" data-id="${esc(f.id)}">${kwSvg('pen', 'kw-ico-sm')}</button><button class="icon-btn del-btn" data-act="delete-folder" data-id="${esc(f.id)}">${kwSvg('trash', 'kw-ico-sm')}</button></div></div>`).join('') : '<div style="font-size:13px;color:var(--color-stone-gray);font-style:italic">Chưa có thư mục trong Tab này</div>';
 }
 
 let sortMode = 'updated-desc';
@@ -2984,6 +3590,20 @@ function renderEntries() {
   viewEntries = [];
   const loose = [];
 
+  /* Hiển thị toàn bộ hoạt động gần đây trên tất cả các tab trong Profile */
+  const allActiveRecent = sorted
+    .filter(d => d.status !== 'trash')
+    .slice(0, 25)
+    .map(d => ({
+      id: d.id,
+      title: d.title?.trim() || "Tài liệu không tên",
+      dateStr: formatDate(d.updatedAt || d.createdAt)
+    }));
+
+  $('sidebarHistoryList').innerHTML = allActiveRecent.length
+    ? allActiveRecent.map(e => `<li class="history-item"><a href="#" data-act="open-entry" data-id="${esc(e.id)}"><div class="history-title">${esc(e.title)}</div><div class="history-date">${esc(e.dateStr)}</div></a></li>`).join('')
+    : '<li style="font-size:13px;color:var(--color-stone-gray)">Chưa có hoạt động nào</li>';
+
   for (const d of sorted) {
     if (d.status === 'trash') continue;
     if ((d.tabId || firstTab) !== currentTabId) continue;
@@ -2998,10 +3618,6 @@ function renderEntries() {
     viewEntries.push(e);
     if (!d.folderId || !folderIds.has(d.folderId)) loose.push(e);
   }
-
-  $('sidebarHistoryList').innerHTML = viewEntries.length
-    ? viewEntries.slice(0, 30).map(e => `<li class="history-item"><a href="#" data-act="open-entry" data-id="${esc(e.id)}"><div class="history-title">${esc(e.title)}</div><div class="history-date">${esc(e.dateStr)}</div></a></li>`).join('')
-    : '<li style="font-size:13px;color:var(--color-stone-gray)">Chưa có hoạt động</li>';
 
   $('folderGrid').innerHTML = tabFolders.map((f, idx) => {
     const img = safeUrl(f.image);
@@ -3100,6 +3716,7 @@ function switchTab(id) {
   closeEditor();
   closeFolderView();
   renderAll();
+  updateMobileNavHighlight();
 }
 function openFolderView(id) {
   const f = allFolders.find(x => x.id === id);
@@ -3110,6 +3727,7 @@ function openFolderView(id) {
   $('folderDetailView').style.display = 'flex';
   $('folderDetailTitle').textContent = f.name;
   $('folderEntriesTable').innerHTML = buildTable(viewEntries.filter(e => e.folderId === id)) || '<div class="glass-panel" style="padding:24px;border-radius:16px;text-align:center;color:var(--color-stone-gray)">Thư mục chưa có bài viết nào.</div>';
+  updateMobileNavHighlight();
 }
 function closeFolderView() {
   currentFolderViewId = null;
@@ -3117,13 +3735,15 @@ function closeFolderView() {
   $('editorView').style.display = 'none';
   $('mainHeader').style.display = 'block';
   $('mainBlogView').style.display = 'flex';
+  updateMobileNavHighlight();
 }
 function showEditor() {
-  $('sidebar').classList.remove('open');
+  closeDrawer();
   activeSpecialTab = null;
   ['mainHeader', 'mainBlogView', 'folderDetailView', 'financeView', 'expensesView'].forEach(i => $(i).style.display = 'none');
   $('editorView').style.display = 'flex';
   document.body.classList.add('editor-open');
+  updateMobileNavHighlight();
 }
 function setEditMode(on) {
   $('entryTitle').toggleAttribute('readonly', !on);
@@ -3160,6 +3780,7 @@ function closeEditor() {
     $('mainHeader').style.display = 'block';
     $('mainBlogView').style.display = 'flex';
   }
+  updateMobileNavHighlight();
 }
 function editEntry(id) {
   const e = entriesCache.find(x => x.id === id);
@@ -3270,7 +3891,7 @@ $('localBgUploader').addEventListener('change', guard(async e => {
   if (!file) return;
   await loadCropper();
   const src = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-  $('sidebar').classList.remove('open');
+  closeDrawer();
   const img = $('imageToCrop'); img.src = src;
   $('cropModal').style.display = 'flex';
   cropper?.destroy();
@@ -3409,6 +4030,12 @@ const actions = {
   'logout': async () => {
     if (await kawaiiConfirm("Đăng xuất?", "Bạn có chắc muốn đăng xuất khỏi sổ tay không?", true, 'bunny')) signOut(auth);
   },
+  'open-pw-modal': () => { closeDrawer(); openPasswordModal(); },
+  'close-pw-modal': closePasswordModal,
+  'submit-pw-change': submitPasswordChange,
+  'send-pw-reset-mail': sendResetMailFromProfile,
+  'mob-pane': t => openDrawerPane(t.dataset.pane),
+  'go-home': goHomeMain,
   'new-entry': openEditor,
   'close-editor': closeEditor,
   'edit-mode': () => setEditMode(true),
@@ -3440,7 +4067,7 @@ const actions = {
   'clear-expenses': clearAllExpenses,
   'open-entry': t => editEntry(t.dataset.id),
   'trash': t => moveToTrash(t.dataset.id),
-  'open-trash': () => { $('sidebar').classList.remove('open'); renderTrash(); $('trashModal').style.display = 'flex'; },
+  'open-trash': () => { closeDrawer(); renderTrash(); $('trashModal').style.display = 'flex'; },
   'close-trash': () => $('trashModal').style.display = 'none',
   'restore': t => restore(t.dataset.id),
   'hard-delete': t => hardDelete(t.dataset.id),
@@ -3491,13 +4118,15 @@ document.addEventListener('click', e => {
     return;
   }
   const sb = $('sidebar');
-  if (sb.classList.contains('open') && !sb.contains(e.target) && !$('openMenuBtn').contains(e.target)) {
-    sb.classList.remove('open');
+  if (sb.classList.contains('open') && !sb.contains(e.target) && !$('openMenuBtn').contains(e.target) && !$('mobileBottomNav').contains(e.target)) {
+    closeDrawer();
   }
 });
 
-$('openMenuBtn').addEventListener('click', () => $('sidebar').classList.add('open'));
-$('closeMenuBtn').addEventListener('click', () => $('sidebar').classList.remove('open'));
+$('openMenuBtn').addEventListener('click', () => openDrawerPane('all'));
+$('closeMenuBtn').addEventListener('click', closeDrawer);
+$('sidebarBackdrop').addEventListener('click', closeDrawer);
+
 $('sortSelect').value = sortMode;
 try {
   $('sortSelect').addEventListener('change', e => { sortMode = e.target.value; localStorage.setItem('sortMode', sortMode); renderEntries(); });
